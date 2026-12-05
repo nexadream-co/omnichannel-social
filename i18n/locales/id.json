@@ -1685,7 +1685,13 @@
       "activity": "Lihat aktivitas"
     },
     "postViews": "{n} dilihat",
-    "postRate": "{n} klik per 1.000 dilihat"
+    "postRate": "{n} klik per 1.000 dilihat",
+    "export": {
+      "button": "Unduh",
+      "daily": "Klik per hari (CSV)",
+      "products": "Klik per produk (CSV)",
+      "done": "File CSV sedang diunduh."
+    }
   },
   "autoReply": {
     "title": "Balas Otomatis",

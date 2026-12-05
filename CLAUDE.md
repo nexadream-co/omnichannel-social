@@ -56,7 +56,8 @@ Nuxt 4 (Nitro) · Nuxt UI v4 · `@nuxtjs/i18n` (id default, en) · Drizzle ORM +
 
 ## Deliberately out of scope (do not half-build)
 
-- Mobile app, `/api/v1`, public API keys, push notifications (FCM)
+- Mobile app, push notifications (FCM)
+- `/api/v1` and public API keys (post-v1 roadmap item, outline in `docs/ROADMAP.md`; do not start without the human)
 - Agency features beyond the plan-gated team page (client workspaces, approval flows, multi-workspace switching)
 - Unified DM/comment inbox
 - TikTok, YouTube and X adapters (post-v1; the adapter contract already allows them)

@@ -35,6 +35,23 @@ watch(days, load)
 watch(() => data.value?.totals.clicks === 0, (empty) => {
   if (empty && !bioChecked.value) void loadBio()
 })
+// Spreadsheet download (plan feature analyticsExport), for the range on screen; locked entries open the upgrade dialog.
+const entitlements = useEntitlements()
+const toast = useToast()
+const exportLocked = computed(() => Boolean(entitlements.data.value) && !entitlements.can('analyticsExport'))
+const exportMenu = computed(() => [[
+  { label: t('analytics.export.daily'), icon: 'i-lucide-calendar-days', trailingIcon: exportLocked.value ? 'i-lucide-lock' : undefined, onSelect: () => exportCsv('daily') },
+  { label: t('analytics.export.products'), icon: 'i-lucide-package', trailingIcon: exportLocked.value ? 'i-lucide-lock' : undefined, onSelect: () => exportCsv('products') }
+]])
+function exportCsv(kind: 'daily' | 'products') {
+  if (exportLocked.value) return entitlements.upgradeRequired('analyticsExport')
+  const link = document.createElement('a')
+  link.href = `/api/app/analytics/export?kind=${kind}&days=${days.value}`
+  link.download = ''
+  link.click()
+  toast.add({ title: t('analytics.export.done'), icon: 'i-lucide-file-down' })
+}
+
 const ranges = computed(() => ([7, 30, 90] as const).map(value => ({ value, label: t(`analytics.range.${value}`) })))
 
 const num = (n: number) => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(n)
@@ -58,11 +75,26 @@ const breakdowns = computed(() => data.value
       :title="t('analytics.title')"
       :description="t('analytics.subtitle')"
     >
-      <USelect
-        v-model="days"
-        :items="ranges"
-        class="w-32"
-      />
+      <div class="flex items-center gap-2">
+        <USelect
+          v-model="days"
+          :items="ranges"
+          class="w-32"
+        />
+        <UDropdownMenu
+          :items="exportMenu"
+          :content="{ align: 'end' }"
+        >
+          <UButton
+            icon="i-lucide-download"
+            color="neutral"
+            variant="outline"
+            :label="t('analytics.export.button')"
+            :ui="{ label: 'hidden sm:inline' }"
+            :aria-label="t('analytics.export.button')"
+          />
+        </UDropdownMenu>
+      </div>
     </CommandBar>
 
     <div

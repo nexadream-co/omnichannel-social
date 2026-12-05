@@ -19,7 +19,7 @@ const POSTING_TARGET_CAP = 2000
  * Reads clamp, never refuse (docs/blueprint/06 §5): a window longer than the plan's click history
  * is shortened, and the response says so.
  */
-async function resolveWindow(ctx: WorkspaceContext, days: number) {
+export async function resolveWindow(ctx: WorkspaceContext, days: number) {
   const { limits } = await getEntitlements(ctx.workspaceId, undefined, ctx.db)
   const retention = limits.clickRetentionDays
   const allowed = retention === -1 ? days : Math.min(days, retention)

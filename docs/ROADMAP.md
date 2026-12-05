@@ -18,8 +18,30 @@ The critical path is Meta: **Business Verification → App Review → Access Ver
 
 ## After v1 (backlog, ordered)
 1. TikTok adapter (start the audit during M3)
-2. Recurring billing, only if a payment driver with mandates is added
-3. Pro plan
-4. Shopee Affiliate / Involve Asia commission sync
-5. YouTube adapter, then X (paid API)
-6. Agency features: teams, client workspaces, approvals
+2. Public API (requested 2026-12, see below)
+3. Recurring billing, only if a payment driver with mandates is added
+4. Pro plan
+5. Shopee Affiliate / Involve Asia commission sync
+6. YouTube adapter, then X (paid API)
+7. Agency features: teams, client workspaces, approvals
+
+### Public API (post-v1)
+
+Creators make their own keys and schedule posts or upload media from scripts and tools (n8n, Make, Zapier, spreadsheets).
+Not built in v1; this is the agreed outline, to be designed in full before work starts.
+
+- **Keys.** Settings › "Akses aplikasi lain" (no "API" wording on the newcomer path; the page itself may say API for those
+  who look for it). Owner / admin creates a named key with scopes (`posts:write`, `media:write`, `links:write`,
+  `analytics:read`), sees it once, can revoke it. Only a hash and the last 4 characters are stored; every use updates
+  `lastUsedAt`; create and revoke go to the activity log.
+- **Plan.** A plan feature `apiAccess` (data, through entitlements; 402 `PLAN_REQUIRED` when off), likely Kreator and
+  Pro, plus a per-key request limit through `consumeRateLimit`.
+- **Endpoints.** Versioned `/api/v1/**`, bearer key, the same `server/core` services as the console (one write path, so
+  plan limits, publishing rules and `workspaceId` scoping hold). First set: create / schedule / list posts, media upload,
+  create links, read statistics. Errors keep the `{ code }` shape; lists keep `{ items, meta }`.
+- **Media upload.** Two steps to stay under the 4 MB request limit (`docs/blueprint/19`): ask for an upload slot
+  (presigned R2 URL), PUT the file there, then reference the media id in the post; the media processor handles it as
+  for console uploads.
+- **Docs.** A public reference page in Bahasa and English with copy-paste examples (curl, n8n).
+- **Before building:** remove `/api/v1` and public API keys from the out-of-scope list in `CLAUDE.md`, and add the key
+  table, permissions and plan feature by migration and seed.

@@ -1685,7 +1685,13 @@
       "activity": "See activity"
     },
     "postViews": "{n} views",
-    "postRate": "{n} clicks per 1,000 views"
+    "postRate": "{n} clicks per 1,000 views",
+    "export": {
+      "button": "Download",
+      "daily": "Clicks per day (CSV)",
+      "products": "Clicks per product (CSV)",
+      "done": "Your CSV file is downloading."
+    }
   },
   "autoReply": {
     "title": "Auto Reply",
