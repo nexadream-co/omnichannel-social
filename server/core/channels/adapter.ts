@@ -1,4 +1,4 @@
-import type { ChannelCapabilities, MediaKind, Platform, PostFormat } from '../../../shared/channels/types'
+import type { ChannelCapabilities, MediaKind, Platform, PostFormat, TikTokCreatorInfo, TikTokOptions } from '../../../shared/channels/types'
 import type { TagActivity } from '../../../shared/hashtags/types'
 import type { Logger } from '../log'
 
@@ -32,6 +32,8 @@ export interface ConnectedAccount {
 /** Optional extras an admin has switched on; each adapter maps them to its own permissions. */
 export interface OAuthOptions {
   tagSearch?: boolean
+  /** PKCE code verifier (RFC 7636), derived from the OAuth state; platforms that need PKCE (X) use it. */
+  pkceVerifier?: string
 }
 
 export interface TokenBundle {
@@ -45,8 +47,14 @@ export interface ResolvedTarget {
   caption: string
   /** `coverMs`: the frame the creator picked as the video cover (media editor), from the start of the video. */
   media: { url: string, kind: MediaKind, coverMs?: number | null }[]
-  options: { firstComment?: string, altText?: string, linkAttachment?: string }
+  options: { firstComment?: string, altText?: string, linkAttachment?: string, tiktok?: TikTokOptions }
 }
+
+/**
+ * What `publish` hands back. Most platforms answer with the post itself; TikTok answers with a receipt (publish_id)
+ * and finishes the post in the background, so the pipeline confirms it later with `finishPublish`.
+ */
+export type PublishResult = { externalId: string, permalink?: string } | { receipt: string }
 
 export interface AdapterError {
   kind: 'auth' | 'rate_limit' | 'quota' | 'validation' | 'transient' | 'permanent'
@@ -64,7 +72,7 @@ export interface AdapterError {
 export type PlatformPostState = { externalId: string, removed: true } | { externalId: string, caption: string | null, permalink: string | null, metrics: Record<string, number> | null }
 
 /**
- * The main extension point (ARCHITECTURE §6.2). Adding TikTok/YouTube/X = one capabilities file + one adapter.
+ * The main extension point (ARCHITECTURE §6.2). Each platform = one capabilities file + one adapter.
  * Vendor vocabulary (Graph fields, error codes) never leaves the adapter files.
  */
 export interface ChannelAdapter {
@@ -79,7 +87,12 @@ export interface ChannelAdapter {
   getQuota?(c: AdapterCtx): Promise<{ used: number, limit: number }>
   prepare(c: AdapterCtx, t: ResolvedTarget): Promise<{ containerIds: string[] } | { ready: true }>
   checkStatus(c: AdapterCtx, containerIds: string[]): Promise<'pending' | 'ready' | AdapterError>
-  publish(c: AdapterCtx, t: ResolvedTarget, containerIds: string[]): Promise<{ externalId: string, permalink?: string }>
+  /** The one call that makes the post public. Never retried blindly: a lost answer goes to reconcile (CLAUDE.md rule 10). */
+  publish(c: AdapterCtx, t: ResolvedTarget, containerIds: string[]): Promise<PublishResult>
+  /** Required when `publish` can return a receipt: has the platform finished the post yet? An error means it never went out. */
+  finishPublish?(c: AdapterCtx, receipt: string): Promise<{ externalId: string, permalink?: string } | 'pending' | AdapterError>
+  /** TikTok: who is posting and what they may choose, asked fresh before each post (Content Sharing Guidelines). */
+  creatorInfo?(c: AdapterCtx): Promise<TikTokCreatorInfo>
   findRecent(c: AdapterCtx, since: Date): Promise<{ externalId: string, caption: string, ts: Date, permalink?: string }[]>
   /** One row per post the platform answered for; posts it refuses to report on are left out. */
   fetchPostStates?(c: AdapterCtx, externalIds: string[]): Promise<PlatformPostState[]>

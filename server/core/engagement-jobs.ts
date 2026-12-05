@@ -10,7 +10,7 @@ import { appError } from './errors'
 import { enqueue } from './jobs/enqueue'
 import type { JobHandler } from './jobs/types'
 import { consumeRateLimit } from './rate-limit'
-import { decryptAccount, markNeedsReauth } from './social-accounts'
+import { decryptAccount, freshAccount, markNeedsReauth } from './social-accounts'
 
 type Ctx = CoreContext & { db: Database }
 
@@ -88,7 +88,7 @@ async function syncAccountTargets(ctx: Ctx, account: Account, targets: SyncTarge
   if (!adapter?.fetchPostStates || !targets.length) return
   summary.accounts++
   try {
-    const adapterCtx = { account: decryptAccount(account), fetch, log: ctx.log }
+    const adapterCtx = { account: decryptAccount(await freshAccount(ctx.db, account)), fetch, log: ctx.log }
     for (let i = 0; i < targets.length; i += INSIGHTS_BATCH) {
       const batch = targets.slice(i, i + INSIGHTS_BATCH)
       const states = new Map((await adapter.fetchPostStates(adapterCtx, batch.map(t => t.externalId!))).map(r => [r.externalId, r]))

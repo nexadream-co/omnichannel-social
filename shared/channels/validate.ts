@@ -12,6 +12,37 @@ export function countChars(text: string): number {
   return [...text].length
 }
 
+/** X's weight for one character: 1 for Latin and common punctuation ranges, 2 for everything else (twitter-text v3). */
+function xWeight(codePoint: number): number {
+  return codePoint <= 4351 || (codePoint >= 8192 && codePoint <= 8205) || (codePoint >= 8208 && codePoint <= 8223) || (codePoint >= 8242 && codePoint <= 8247) ? 1 : 2
+}
+
+/** Counts like X: every link is 23, an emoji (one grapheme) is 2, other characters weigh 1 or 2. */
+export function countXChars(text: string): number {
+  const withoutLinks = text.replace(URL_PATTERN, '')
+  const links = (text.match(URL_PATTERN) ?? []).length
+  const graphemes = typeof Intl !== 'undefined' && 'Segmenter' in Intl
+    ? [...new Intl.Segmenter('id', { granularity: 'grapheme' }).segment(withoutLinks)].map(s => s.segment)
+    : [...withoutLinks]
+  const weight = graphemes.reduce((sum, g) => sum + (/\p{Extended_Pictographic}/u.test(g) ? 2 : xWeight(g.codePointAt(0) ?? 0)), 0)
+  return weight + links * 23
+}
+
+/** Characters as the platform counts them. */
+export function countCaption(caps: Pick<ChannelCapabilities, 'charCounting'>, text: string): number {
+  return caps.charCounting === 'x' ? countXChars(text) : countChars(text)
+}
+
+/** TikTok's posting rules (Content Sharing Guidelines): the creator chooses who sees it and declares promotions. */
+function tiktokIssues(draft: TargetDraft): Issue[] {
+  const options = draft.tiktok ?? {}
+  const issues: Issue[] = []
+  if (!options.privacy) issues.push({ level: 'error', code: 'channel.tiktok.privacyRequired', field: 'tiktok.privacy' })
+  if (options.disclose && !options.yourBrand && !options.brandedContent) issues.push({ level: 'error', code: 'channel.tiktok.discloseChoice', field: 'tiktok.disclose' })
+  if (options.disclose && options.brandedContent && options.privacy === 'SELF_ONLY') issues.push({ level: 'error', code: 'channel.tiktok.brandedNotPrivate', field: 'tiktok.privacy' })
+  return issues
+}
+
 /**
  * Pure: the composer and the server validate a post with the same rules (ARCHITECTURE §6.1).
  * Issue codes are i18n keys. Warnings never block; errors block scheduling.
@@ -22,7 +53,8 @@ export function validateTarget(caps: ChannelCapabilities, draft: TargetDraft, me
   if (!caps.available) return [{ level: 'error', code: `channel.${p}.unavailable` }]
   if (!caps.formats.includes(draft.format)) return [{ level: 'error', code: 'channel.formatUnsupported', field: 'format', params: { platform: p, format: draft.format } }]
 
-  const chars = countChars(draft.caption)
+  if (p === 'tiktok') issues.push(...tiktokIssues(draft))
+  const chars = countCaption(caps, draft.caption)
   if (chars > caps.maxChars) issues.push({ level: 'error', code: 'channel.captionTooLong', field: 'caption', params: { platform: p, max: caps.maxChars, count: chars } })
   const hashtags = countTags(draft.caption) + (caps.hashtagsIncludeFirstComment && draft.firstComment ? countTags(draft.firstComment) : 0)
   if (caps.maxHashtags !== undefined && hashtags > caps.maxHashtags) issues.push({ level: 'error', code: 'channel.tooManyHashtags', field: 'caption', params: { platform: p, max: caps.maxHashtags, count: hashtags } })

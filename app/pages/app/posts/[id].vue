@@ -17,6 +17,7 @@ interface Detail {
 }
 
 definePageMeta({ layout: 'creator' })
+const formatLabel = useFormatLabel()
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
@@ -324,7 +325,7 @@ async function remove() {
                   {{ target.username || PLATFORM_META[target.platform].name }}
                 </p>
                 <p class="text-xs text-muted">
-                  {{ PLATFORM_META[target.platform].name }} · {{ t(`format.${target.format}`) }}
+                  {{ PLATFORM_META[target.platform].name }} · {{ formatLabel(target.platform, target.format) }}
                   <template v-if="target.publishedAt">
                     · {{ t('posts.publishedAt', { date: when(target.publishedAt) }) }}
                   </template>

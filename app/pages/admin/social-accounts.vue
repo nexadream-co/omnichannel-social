@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PLATFORMS } from '#shared/channels/types'
 import type { TableColumn } from '@nuxt/ui'
 
 interface Row { id: string, platform: string, username: string | null, status: string, tokenExpiresAt: string | null, scopes: string[], workspaceId: string, workspaceName: string, lastPublishedAt: string | null }
@@ -103,7 +104,7 @@ const columns: TableColumn<Row>[] = [
       />
       <USelect
         v-model="platform"
-        :items="[{ value: 'all', label: 'Semua platform' }, { value: 'instagram', label: 'Instagram' }, { value: 'threads', label: 'Threads' }, { value: 'facebook', label: 'Facebook' }]"
+        :items="[{ value: 'all', label: 'Semua platform' }, ...PLATFORMS.map(value => ({ value, label: PLATFORM_LABEL[value] }))]"
         class="w-40"
       />
       <USelect

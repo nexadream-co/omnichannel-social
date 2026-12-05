@@ -1,6 +1,6 @@
 # CLAUDE.md — Socialz.id
 
-Socialz.id is a multi-tenant SaaS for **Indonesian affiliate creators**, beginners included. Creators schedule posts to Instagram, Threads and Facebook Pages, keep affiliate product links as tracked short links, run a link-in-bio storefront (**Etalase**), and auto-DM product links when someone comments a keyword (**Balas Otomatis**). They pay a monthly or yearly subscription through the Nexadream Payment Hub.
+Socialz.id is a multi-tenant SaaS for **Indonesian affiliate creators**, beginners included. Creators schedule posts to Instagram, Threads, Facebook Pages, TikTok, YouTube, X and LinkedIn, keep affiliate product links as tracked short links, run a link-in-bio storefront (**Etalase**), and auto-DM product links when someone comments a keyword (**Balas Otomatis**). They pay a monthly or yearly subscription through the Nexadream Payment Hub.
 
 **Status:** v1 implemented locally on branch `develop` (build phases 1–14 of `docs/blueprint/17`, see `docs/HANDOFF.md` §1.1), not deployed. Next: the user's keys, domains and hosting choice, then staging (`docs/HANDOFF.md` §5–6). Use Node 24 via fnm (`.nvmrc`); the system Node 22.16 is too old for Nuxt 4.6.
 
@@ -60,7 +60,6 @@ Nuxt 4 (Nitro) · Nuxt UI v4 · `@nuxtjs/i18n` (id default, en) · Drizzle ORM +
 - `/api/v1` and public API keys (post-v1 roadmap item, outline in `docs/ROADMAP.md`; do not start without the human)
 - Agency features beyond the plan-gated team page (client workspaces, approval flows, multi-workspace switching)
 - Unified DM/comment inbox
-- TikTok, YouTube and X adapters (post-v1; the adapter contract already allows them)
 - Recurring auto-debit billing (the Nexadream hub has no recurring API; renewal is a manual checkout with reminders)
 - Affiliate commission sync (Shopee / Involve Asia APIs; post-v1)
 - Multi-location / branches
@@ -71,3 +70,4 @@ Nuxt 4 (Nitro) · Nuxt UI v4 · `@nuxtjs/i18n` (id default, en) · Drizzle ORM +
 - Nexadream Payment Hub platform API key and issued order prefix
 - Reference staging host (function host + container host for the media processor), chosen at M1 from `docs/blueprint/19` §4
 - Meta Business Verification status and Meta app IDs
+- TikTok, X, YouTube and LinkedIn app keys, and the audits each platform needs before public use (TikTok Content Posting audit, Google OAuth verification + YouTube API audit, X prepaid credits)

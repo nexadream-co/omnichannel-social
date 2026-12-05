@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { and, count, eq, gt, inArray, lt, ne, notInArray, sql } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 import { PLATFORM_META } from '../../shared/channels/registry'
@@ -8,7 +9,7 @@ import { ChannelError } from './channels/adapter'
 import { getAdapter } from './channels/registry'
 import { assertAbility, type WorkspaceContext } from './context'
 import { decrypt, encrypt, randomToken } from './crypto'
-import type { Executor } from './db/client'
+import type { Database, Executor } from './db/client'
 import { channelConnectSessions, dmRules, jobs, postTargets, socialAccounts } from './db/schema'
 import { assertWithinLimit, invalidateEntitlements } from './entitlements'
 import { env } from './env'
@@ -25,9 +26,19 @@ export function redirectUri(platform: Platform): string {
   return `${env().siteUrl}/api/app/channels/${platform}/callback`
 }
 
-/** Admin switches that add optional permissions to the consent screen (read at start and at callback). */
-async function oauthOptions(db: Executor): Promise<OAuthOptions> {
-  return { tagSearch: await getSettingBool('channels.hashtags.threadsSearchEnabled', db) }
+/**
+ * PKCE verifier for an OAuth state (RFC 7636): derived, not stored, so the callback can rebuild it from the state the
+ * platform sends back (which must also match our cookie). 43 base64url characters.
+ */
+export function pkceVerifier(state: string): string {
+  const secret = env().SETTINGS_SECRET
+  if (!secret) throw new Error('SETTINGS_SECRET is required to connect accounts')
+  return createHmac('sha256', secret).update(`pkce|${state}`).digest('base64url')
+}
+
+/** Admin switches that add optional permissions to the consent screen, and the PKCE verifier (read at start and at callback). */
+async function oauthOptions(db: Executor, state: string): Promise<OAuthOptions> {
+  return { tagSearch: await getSettingBool('channels.hashtags.threadsSearchEnabled', db), pkceVerifier: pkceVerifier(state) }
 }
 
 function adapterFor(platform: Platform) {
@@ -45,7 +56,7 @@ export async function startConnect(ctx: WorkspaceContext & { emailVerified: bool
   const limited = await consumeRateLimit(`oauth:channel:${ctx.userId}`, 20, 15 * 60_000, ctx.db)
   if (!limited.allowed) throw appError(429, 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.', 'RATE_LIMITED', { retryAfterSeconds: limited.retryAfterSeconds })
   const state = randomToken(24)
-  return { url: adapter.oauth.authorizeUrl(state, redirectUri(platform), await oauthOptions(ctx.db)), cookie: `${platform}.${state}` }
+  return { url: adapter.oauth.authorizeUrl(state, redirectUri(platform), await oauthOptions(ctx.db, state)), cookie: `${platform}.${state}` }
 }
 
 export function toView(row: typeof socialAccounts.$inferSelect) {
@@ -122,7 +133,7 @@ export async function handleConnectCallback(ctx: WorkspaceContext, platform: Pla
   const adapter = adapterFor(platform)
   let accounts: ConnectedAccount[]
   try {
-    accounts = await adapter.oauth.exchange(input.code, redirectUri(platform), fetchImpl, await oauthOptions(ctx.db))
+    accounts = await adapter.oauth.exchange(input.code, redirectUri(platform), fetchImpl, await oauthOptions(ctx.db, input.state))
   } catch (error) {
     const detail = adapter.normalizeError(error)
     ctx.log.warn('channels.exchange_failed', { platform, kind: detail.kind, code: detail.code, subcode: detail.subcode, message: detail.message, fbtraceId: detail.fbtraceId })
@@ -132,7 +143,10 @@ export async function handleConnectCallback(ctx: WorkspaceContext, platform: Pla
     throw appError(502, `${PLATFORM_META[platform].name} sedang tidak bisa dihubungi. Coba lagi sebentar lagi.`, 'SERVER_ERROR', { reason: 'exchange' })
   }
   if (!accounts.length) {
-    throw appError(400, platform === 'facebook' ? 'Tidak ada Halaman Facebook yang bisa kamu kelola. Buat Halaman dulu, lalu hubungkan lagi.' : 'Tidak ada akun yang bisa dihubungkan.', 'VALIDATION_FAILED', { reason: 'no_accounts' })
+    const copy = platform === 'facebook'
+      ? 'Tidak ada Halaman Facebook yang bisa kamu kelola. Buat Halaman dulu, lalu hubungkan lagi.'
+      : platform === 'youtube' ? 'Akun Google ini belum punya channel YouTube. Buat channel dulu di YouTube, lalu hubungkan lagi.' : 'Tidak ada akun yang bisa dihubungkan.'
+    throw appError(400, copy, 'VALIDATION_FAILED', { reason: 'no_accounts' })
   }
   if (accounts.length === 1) {
     const result = await connectAccounts(ctx, platform, accounts)
@@ -226,6 +240,42 @@ export function decryptAccount(row: typeof socialAccounts.$inferSelect): Decrypt
   }
 }
 
+/** Refresh this long before the token runs out (X tokens live 2 hours, TikTok's a day). */
+const REFRESH_MARGIN_MS = 5 * 60_000
+
+/**
+ * Renews an account's token under a row lock and stores the result. Refresh tokens can be single-use (X, TikTok), so
+ * two runs must never refresh the same account at once: the second waits for the lock, sees the new expiry and skips.
+ * `force` refreshes even when the token is not near expiry (the hourly token.refresh job). Returns the fresh row.
+ */
+export async function refreshAccountToken(db: Database, accountId: string, opts: { force?: boolean, fetchImpl?: typeof fetch } = {}) {
+  return db.transaction(async (tx) => {
+    const locked = await tx.execute<{ id: string }>(sql`select id from social_accounts where id = ${accountId} for update`)
+    if (!locked.rows.length) return null
+    const [row] = await tx.select().from(socialAccounts).where(eq(socialAccounts.id, accountId)).limit(1)
+    if (!row || row.status !== 'active') return row ?? null
+    const adapter = getAdapter(row.platform)
+    if (!adapter?.oauth.refresh) return row
+    if (!opts.force && (!row.tokenExpiresAt || row.tokenExpiresAt.getTime() > Date.now() + REFRESH_MARGIN_MS)) return row
+    const account = decryptAccount(row)
+    const next = await adapter.oauth.refresh({ accessToken: account.accessToken, refreshToken: account.refreshToken, tokenExpiresAt: row.tokenExpiresAt }, opts.fetchImpl ?? fetch)
+    const [updated] = await tx.update(socialAccounts).set({
+      accessTokenEnc: encrypt(next.accessToken, aad(row.id, row.platform)),
+      refreshTokenEnc: next.refreshToken ? encrypt(next.refreshToken, aad(row.id, row.platform)) : row.refreshTokenEnc,
+      tokenExpiresAt: next.tokenExpiresAt,
+      updatedAt: new Date()
+    }).where(eq(socialAccounts.id, row.id)).returning()
+    return updated ?? row
+  })
+}
+
+/** The account with a token that is good for at least a few more minutes (renewed first when it isn't). */
+export async function freshAccount(db: Database, row: typeof socialAccounts.$inferSelect) {
+  if (!row.tokenExpiresAt || row.tokenExpiresAt.getTime() > Date.now() + REFRESH_MARGIN_MS) return row
+  if (!getAdapter(row.platform)?.oauth.refresh) return row
+  return (await refreshAccountToken(db, row.id)) ?? row
+}
+
 /** Marks an account needs_reauth and pauses its targets; the caller notifies (deduped per day). */
 export async function markNeedsReauth(db: Executor, accountId: string) {
   await db.update(socialAccounts).set({ status: 'needs_reauth', updatedAt: new Date() }).where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.status, 'active')))
@@ -237,4 +287,31 @@ export async function markNeedsReauth(db: Executor, accountId: string) {
 export async function accountsExpiringWithin(db: Executor, days: number) {
   return db.select({ id: socialAccounts.id, workspaceId: socialAccounts.workspaceId }).from(socialAccounts)
     .where(and(eq(socialAccounts.status, 'active'), lt(socialAccounts.tokenExpiresAt, sql`now() + make_interval(days => ${days})`)))
+}
+
+/**
+ * TikTok's creator_info for the composer: the creator's name, who they may post to and whether comments, Duet and
+ * Stitch can be turned on (TikTok asks apps to show these before every post).
+ */
+export async function tiktokCreatorInfo(ctx: WorkspaceContext, accountId: string) {
+  assertAbility(ctx, 'posts.write')
+  const [row] = await ctx.db.select().from(socialAccounts)
+    .where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.workspaceId, ctx.workspaceId), ne(socialAccounts.status, 'revoked'))).limit(1)
+  if (!row || row.platform !== 'tiktok') throw appError(404, 'Akun TikTok tidak ditemukan.', 'NOT_FOUND')
+  if (row.status !== 'active') throw appError(409, 'Akun TikTok ini perlu dihubungkan ulang dulu.', 'ACCOUNT_REAUTH_REQUIRED', { socialAccountId: row.id })
+  const adapter = getAdapter('tiktok')
+  if (!adapter?.creatorInfo) throw appError(503, 'TikTok sedang tidak bisa dihubungi. Coba lagi sebentar lagi.', 'SERVICE_UNAVAILABLE')
+  try {
+    const fresh = await freshAccount(ctx.db as Database, row)
+    return await adapter.creatorInfo({ account: decryptAccount(fresh), fetch, log: ctx.log })
+  } catch (error) {
+    const detail = adapter.normalizeError(error)
+    ctx.log.warn('channels.tiktok_creator_info_failed', { socialAccountId: row.id, kind: detail.kind, code: detail.code })
+    if (detail.kind === 'auth') {
+      await markNeedsReauth(ctx.db, row.id)
+      throw appError(409, 'Akun TikTok ini perlu dihubungkan ulang dulu.', 'ACCOUNT_REAUTH_REQUIRED', { socialAccountId: row.id })
+    }
+    if (detail.kind === 'quota') throw appError(429, 'Akun TikTok ini sudah mencapai batas posting hari ini. Jadwalkan untuk besok.', 'RATE_LIMITED')
+    throw appError(502, 'TikTok sedang tidak bisa dihubungi. Coba lagi sebentar lagi.', 'SERVER_ERROR')
+  }
 }

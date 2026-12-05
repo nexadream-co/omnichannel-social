@@ -35,22 +35,33 @@ Facts from official docs that shape the design. Re-verify before each milestone,
 - You also need: privacy policy URL, terms URL, data deletion callback, deauthorize callback.
 - Docs: https://developers.facebook.com/docs/development/release/access-verification
 
-## TikTok (later)
+## TikTok (adapter since 2026-12-05)
 - **Content Posting API:** Direct Post (`video.publish`) or Upload to the creator's inbox as a draft. (H)
 - **Before audit:** posts are `SELF_ONLY`, at most 5 users per 24h, and the accounts must be private. (H)
 - **Caps:** about 15 Direct Posts per creator per 24h, **shared across all apps**; 6 init requests/min per token. (H)
 - **Required UX:** query creator info first; disclosure toggles `brand_content_toggle`, `brand_organic_toggle`, `is_aigc`. (H)
 - **No API field for product links or TikTok Shop anchors.** (H)
 - **TikTok Shop Affiliate APIs** exist through Partner Center; Indonesia coverage is unclear. (L–M)
+- **How we use it:** Login Kit (`user.info.basic`, `user.info.profile`, `video.publish`, `video.list`); access tokens last 24 h, refresh tokens a year. Direct Post with `PULL_FROM_URL`, so the media domain must be verified in the TikTok portal. `publish` returns `publish_id` (a receipt); `/post/publish/status/fetch/` confirms it (`PUBLISH_COMPLETE` + `publicaly_available_post_id`, sic; empty for private posts). Post ids are int64 JSON numbers: parse them as strings. (M: built from docs, not yet run against the live API)
+- **Errors** come as `error.code` strings, sometimes with HTTP 200 (`spam_risk_too_many_posts` = daily cap). (M)
 
-## YouTube (later)
+## YouTube (adapter since 2026-12-05: Shorts, and regular videos up to 15 minutes)
 - **Since Jun 2026:** 100 `videos.insert` calls/day **per Google Cloud project** (shared across all tenants). One upload now costs about 100 units. (H)
 - **Private lock for unverified projects:** sources conflict, so test it. Quota increases need an audit. (L)
 - Shorts are classified automatically (vertical or square, ≤3 min). YouTube Shopping tags can't be set through the API. (M)
+- **How we use it:** a separate Google OAuth client (`youtube.upload`, `youtube.readonly`, offline access). Resumable upload (open session → one streamed PUT); title = first caption line (≤100 chars, no `<>`). `quotaExceeded` waits until 08:05 UTC (midnight Pacific). (M: not yet run against the live API)
 
-## X (later)
+## X (adapter since 2026-12-05)
 - **Pay-per-use** with prepaid credits: $0.015 per post, **$0.20 per post containing a URL**, $0.005 per post read. The free tier is closed to new signups. (H / M)
 - Media upload v2: `initialize` → `append` (≤5 MB chunks) → `finalize` → status poll. (H)
+- **How we use it:** OAuth 2.0 Authorization Code + PKCE (S256), confidential client; scopes `tweet.read tweet.write users.read media.write offline.access`. Access tokens last 2 h and refresh tokens are single-use, so refreshes happen under a row lock (`refreshAccountToken`) and right before use (`freshAccount`). 280 weighted characters (links 23, emoji 2). The append body format (multipart `media` + `segment_index`) is from the quickstart and not yet run against the live API. (M)
+
+## LinkedIn (adapter since 2026-12-05, member profile only)
+- **Products:** "Sign In with LinkedIn using OpenID Connect" (`openid profile`, member id = `sub` from `/v2/userinfo`) + "Share on LinkedIn" (`w_member_social`), both self-serve. Posting to company Pages needs `w_organization_social` through the Community Management API, which LinkedIn approves case by case. (M)
+- **Posts API** (`POST /rest/posts`, headers `LinkedIn-Version: YYYYMM` + `X-Restli-Protocol-Version: 2.0.0`): the new post's URN comes back in the `x-restli-id` header. Images: `/rest/images?action=initializeUpload` → PUT. Videos: `/rest/videos?action=initializeUpload` → PUT each part in `uploadInstructions` → `finalizeUpload` with the parts' ETags → poll status until `AVAILABLE`. (M: from docs, not yet run against the live API)
+- **Commentary is "little text":** `\ | { } @ [ ] ( ) < > # * _ ~` must be escaped, hashtags written as `{hashtag|\#|tag}` (`linkedinCommentary`). (M)
+- **No read-back:** reading member posts needs `r_member_social`, which is closed to new apps, so there is no reconcile by caption and no post numbers; a lost publish answer ends as "check your account". (M)
+- **Tokens last 60 days**; refresh tokens only for approved partners, so creators reconnect. Versions are supported for about a year: keep `LINKEDIN_API_VERSION` current. (M)
 
 ## Affiliate programs (later)
 - **Shopee Affiliate Open API:** GraphQL, AppId/Secret with HMAC-SHA256. Offers, `generateShortLink`, conversion reports (~90 days). Access by application. (M)

@@ -183,6 +183,13 @@
       "when": 1796441676460,
       "tag": "0025_csv_import_export",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796466006187,
+      "tag": "0026_linkedin_platform",
+      "breakpoints": true
     }
   ]
 }

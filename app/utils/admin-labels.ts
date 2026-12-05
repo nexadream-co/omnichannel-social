@@ -49,7 +49,7 @@ export const TARGET_STATUS: Record<string, { label: string, color: Color }> = {
 }
 
 export const MEMBER_ROLE: Record<string, string> = { owner: 'Pemilik', editor: 'Editor', viewer: 'Pemantau' }
-export const PLATFORM_LABEL: Record<string, string> = { instagram: 'Instagram', threads: 'Threads', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', x: 'X' }
+export const PLATFORM_LABEL: Record<string, string> = { instagram: 'Instagram', threads: 'Threads', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', x: 'X', linkedin: 'LinkedIn' }
 export const PERIOD_LABEL: Record<string, string> = { monthly: 'bulanan', yearly: 'tahunan' }
 
 export function statusOf(map: Record<string, { label: string, color: Color }>, key: string | null | undefined) {

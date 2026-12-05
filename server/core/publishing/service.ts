@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or, sql } from 'dr
 import { z } from 'zod'
 import { CHANNELS, PLATFORM_META } from '../../../shared/channels/registry'
 import { defaultFormat } from '../../../shared/channels/formats'
-import type { MediaMeta, PostFormat } from '../../../shared/channels/types'
+import { PLATFORMS, type MediaMeta, type Platform, type PostFormat, type TargetOptions } from '../../../shared/channels/types'
 import { hasBlockingIssues, validateTarget } from '../../../shared/channels/validate'
 import { OVERDUE_GRACE_MS, isOverdue } from '../../../shared/utils/overdue'
 import { CONTENT_PILLARS } from '../../../shared/utils/planner'
@@ -27,7 +27,17 @@ export const targetInputSchema = z.object({
   format: z.enum(FORMATS).optional(), // omitted = smart default from the media
   captionOverride: z.string().max(70_000).nullable().optional(),
   firstComment: z.string().trim().max(2200).optional(),
-  altText: z.string().trim().max(1000).optional()
+  altText: z.string().trim().max(1000).optional(),
+  /** TikTok targets only; scheduling checks the choices with validateTarget. */
+  tiktok: z.object({
+    privacy: z.enum(['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY']).optional(),
+    allowComments: z.boolean().optional(),
+    allowDuet: z.boolean().optional(),
+    allowStitch: z.boolean().optional(),
+    disclose: z.boolean().optional(),
+    yourBrand: z.boolean().optional(),
+    brandedContent: z.boolean().optional()
+  }).optional()
 })
 
 export const postInputSchema = z.object({
@@ -40,6 +50,15 @@ export const postInputSchema = z.object({
   ideaId: z.string().min(1).optional() // Bank Ide → "Jadikan postingan": the idea leaves the bank
 })
 export type PostInput = z.infer<typeof postInputSchema>
+
+/** What a target keeps in `post_targets.options`; TikTok choices only on TikTok targets. */
+function targetOptions(platform: Platform, input: z.infer<typeof targetInputSchema>): TargetOptions {
+  return {
+    firstComment: input.firstComment || undefined,
+    altText: input.altText || undefined,
+    ...(platform === 'tiktok' && input.tiktok ? { tiktok: input.tiktok } : {})
+  }
+}
 
 function caption(base: string, override?: string | null) {
   return override?.trim() ? override : base
@@ -62,7 +81,7 @@ async function resolveDraft(ctx: WorkspaceContext, input: PostInput) {
     return { input: t, account, format, caption: caption(input.caption, t.captionOverride) }
   })
   if (input.mode !== 'draft') {
-    const issues = resolved.flatMap(r => validateTarget(CHANNELS[r.account.platform], { format: r.format, caption: r.caption, firstComment: r.input.firstComment }, metas)
+    const issues = resolved.flatMap(r => validateTarget(CHANNELS[r.account.platform], { format: r.format, caption: r.caption, firstComment: r.input.firstComment, tiktok: r.input.tiktok }, metas)
       .map(issue => ({ ...issue, socialAccountId: r.account.id, platform: r.account.platform })))
     if (hasBlockingIssues(issues)) {
       throw appError(422, 'Ada yang perlu diperbaiki sebelum dijadwalkan.', 'CHANNEL_VALIDATION_FAILED', { issues: issues.filter(i => i.level === 'error') })
@@ -122,7 +141,7 @@ export async function createPost(ctx: WorkspaceContext, input: PostInput) {
     const targets = await tx.insert(postTargets).values(resolved.map(r => ({
       workspaceId: ctx.workspaceId, postId: post!.id, socialAccountId: r.account.id, platform: r.account.platform, format: r.format,
       captionOverride: r.input.captionOverride?.trim() ? r.input.captionOverride : null,
-      options: { firstComment: r.input.firstComment || undefined, altText: r.input.altText || undefined },
+      options: targetOptions(r.account.platform, r.input) as Record<string, unknown>,
       status, scheduledAt
     }))).returning({ id: postTargets.id })
     if (status === 'scheduled') await enqueueTargets(tx, ctx.workspaceId, targets.map(t => t.id), scheduledAt!, post!.version)
@@ -159,7 +178,7 @@ export async function updatePost(ctx: WorkspaceContext, postId: string, input: P
     const targets = await tx.insert(postTargets).values(resolved.map(r => ({
       workspaceId: ctx.workspaceId, postId, socialAccountId: r.account.id, platform: r.account.platform, format: r.format,
       captionOverride: r.input.captionOverride?.trim() ? r.input.captionOverride : null,
-      options: { firstComment: r.input.firstComment || undefined, altText: r.input.altText || undefined },
+      options: targetOptions(r.account.platform, r.input) as Record<string, unknown>,
       status, scheduledAt
     }))).returning({ id: postTargets.id })
     if (status === 'scheduled') await enqueueTargets(tx, ctx.workspaceId, targets.map(t => t.id), scheduledAt!, version)
@@ -176,7 +195,7 @@ export async function reschedulePost(ctx: WorkspaceContext, postId: string, sche
   return updatePost(ctx, postId, {
     caption: detail.caption,
     mediaIds: detail.media.map(m => m.id),
-    targets: detail.targets.map(t => ({ socialAccountId: t.socialAccountId, format: t.format, captionOverride: t.captionOverride, firstComment: t.options.firstComment, altText: t.options.altText })),
+    targets: detail.targets.map(t => ({ socialAccountId: t.socialAccountId, format: t.format, captionOverride: t.captionOverride, firstComment: t.options.firstComment, altText: t.options.altText, tiktok: t.options.tiktok })),
     mode: detail.status === 'draft' ? 'draft' : 'schedule',
     scheduledAt,
     pillar: detail.pillar
@@ -285,7 +304,7 @@ export async function getPost(ctx: WorkspaceContext, postId: string) {
     media,
     targets: targets.map(({ target: t, username, avatarUrl, accountStatus }) => ({
       id: t.id, socialAccountId: t.socialAccountId, platform: t.platform, format: t.format, username, avatarUrl, accountStatus,
-      captionOverride: t.captionOverride, options: t.options as { firstComment?: string, altText?: string },
+      captionOverride: t.captionOverride, options: t.options as TargetOptions,
       caption: t.captionOverride?.trim() ? t.captionOverride : post.baseCaption,
       status: t.status, scheduledAt: t.scheduledAt, publishedAt: t.publishedAt, syncedAt: t.syncedAt, removedAt: t.removedAt,
       // A post deleted on the platform keeps its record and numbers, but its link no longer opens anything.
@@ -301,7 +320,7 @@ export async function getPost(ctx: WorkspaceContext, postId: string) {
 
 export const postListQuerySchema = z.object({
   tab: z.enum(['scheduled', 'draft', 'published', 'failed', 'all']).default('all'),
-  platform: z.enum(['instagram', 'threads', 'facebook']).optional(),
+  platform: z.enum(PLATFORMS).optional(),
   // Only for tab=scheduled: what still waits for its time, or what missed it (reconnect or a stuck run).
   due: z.enum(['upcoming', 'overdue']).optional()
 })

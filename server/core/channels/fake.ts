@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import { CHANNELS } from '../../../shared/channels/registry'
-import type { Platform } from '../../../shared/channels/types'
+import type { Platform, TikTokPrivacy } from '../../../shared/channels/types'
 import { env } from '../env'
 import { ChannelError, type AdapterError, type ChannelAdapter, type ConnectedAccount } from './adapter'
 
 /**
  * In-memory adapter for local development and tests (ADAPTER_MODE=fake). OAuth skips Meta entirely:
- * the "authorize" URL is our own callback. A caption containing [fail:<kind>] forces that error kind
+ * the "authorize" URL is our own callback. Fake TikTok answers publish with a receipt, like the real one. A caption containing [fail:<kind>] forces that error kind
  * at publish time, and [fail:unknown] simulates a media_publish whose result never came back.
  */
 const published = new Map<string, { externalId: string, caption: string, ts: Date, permalink: string }[]>()
@@ -21,17 +21,27 @@ const FAKE_ACCOUNTS: Record<Platform, () => ConnectedAccount[]> = {
   instagram: () => [account('17841400000000001', 'kreator.demo')],
   threads: () => [account('27000000000000001', 'kreator.demo')],
   facebook: () => [account('100000000000001', 'Toko Kreator Demo'), account('100000000000002', 'Kreator Demo Official')],
-  tiktok: () => [],
-  youtube: () => [],
-  x: () => []
+  tiktok: () => [account('7300000000000000001', 'kreator.demo', { username: 'kreator.demo' })],
+  youtube: () => [account('UCfake0000000000000000001', 'Kreator Demo', { uploadsPlaylistId: 'UUfake0000000000000000001' })],
+  x: () => [account('1800000000000000001', 'kreatordemo', { username: 'kreatordemo' })],
+  linkedin: () => [account('fakeLinkedInMember01', 'Kreator Demo', { name: 'Kreator Demo' })]
 }
 
-function account(externalId: string, username: string): ConnectedAccount {
+function account(externalId: string, username: string, meta: Record<string, unknown> = {}): ConnectedAccount {
   return {
     externalId, username, avatarUrl: null,
     accessToken: `fake-token-${randomBytes(6).toString('hex')}`, refreshToken: null,
-    tokenExpiresAt: new Date(Date.now() + 60 * 86_400_000), scopes: ['fake'], meta: { userId: `user-${externalId}`, fake: true }
+    tokenExpiresAt: new Date(Date.now() + 60 * 86_400_000), scopes: ['fake'], meta: { userId: `user-${externalId}`, fake: true, ...meta }
   }
+}
+
+/** TikTok-style receipts: publish_id → the post it becomes after this many status checks. */
+const receipts = new Map<string, { remaining: number, externalId: string }>()
+/** What a fake TikTok creator may choose (tests can change it). */
+export const fakeCreatorInfo = {
+  nickname: 'Kreator Demo', username: 'kreator.demo', avatarUrl: null,
+  privacyOptions: ['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'SELF_ONLY'] as TikTokPrivacy[],
+  commentDisabled: false, duetDisabled: false, stitchDisabled: false, maxVideoSec: 600
 }
 
 function forcedFailure(caption: string): AdapterError['kind'] | 'unknown' | null {
@@ -45,9 +55,13 @@ export function fakeAdapter(platform: Platform): ChannelAdapter {
     apiVersion: 'fake',
     isConfigured: () => true,
     oauth: {
-      authorizeUrl: (state, redirectUri) => `${redirectUri}?code=fake-${platform}&state=${encodeURIComponent(state)}`,
-      async exchange(code) {
+      authorizeUrl: (state, redirectUri, options) => {
+        if (platform === 'x' && !options?.pkceVerifier) throw new ChannelError({ kind: 'permanent', code: 'NO_PKCE', message: 'X needs a PKCE verifier' })
+        return `${redirectUri}?code=fake-${platform}&state=${encodeURIComponent(state)}`
+      },
+      async exchange(code, _redirectUri, _fetch, options) {
         if (code === 'fake-denied') throw new ChannelError({ kind: 'auth', code: 'DENIED', message: 'User denied' })
+        if (platform === 'x' && !options?.pkceVerifier) throw new ChannelError({ kind: 'auth', code: 'NO_PKCE', message: 'X needs a PKCE verifier' })
         return FAKE_ACCOUNTS[platform]()
       },
       async refresh(token) {
@@ -58,7 +72,11 @@ export function fakeAdapter(platform: Platform): ChannelAdapter {
       const since = Date.now() - 86_400_000
       return { used: (published.get(c.account.externalId) ?? []).filter(p => p.ts.getTime() > since).length, limit: CHANNELS[platform].dailyPublishLimit ?? 50 }
     },
+    ...(platform === 'tiktok' ? { creatorInfo: async () => ({ ...fakeCreatorInfo, privacyOptions: [...fakeCreatorInfo.privacyOptions] }) } : {}),
     async prepare(_c, t) {
+      if (platform === 'tiktok' && (!t.options.tiktok?.privacy || !fakeCreatorInfo.privacyOptions.includes(t.options.tiktok.privacy))) {
+        throw new ChannelError({ kind: 'validation', code: 'PRIVACY_NOT_ALLOWED', message: 'Privacy not offered' })
+      }
       if (forcedFailure(t.caption) === 'validation') throw new ChannelError({ kind: 'validation', code: 'FAKE', message: 'Forced validation error' })
       if (!CHANNELS[platform].asyncContainer) return { ready: true }
       const ids = (t.format === 'carousel' ? t.media : [t.media[0] ?? null]).map(() => `fake-container-${randomBytes(4).toString('hex')}`)
@@ -86,8 +104,27 @@ export function fakeAdapter(platform: Platform): ChannelAdapter {
       if (failure && failure !== 'validation') throw new ChannelError({ kind: failure, code: 'FAKE', message: `Forced ${failure} error`, retryAfter: failure === 'quota' || failure === 'rate_limit' ? new Date(Date.now() + 3_600_000) : undefined })
       const record = { externalId, caption: t.caption, ts: new Date(), permalink: `https://example.test/${platform}/${externalId}` }
       published.set(c.account.externalId, [...(published.get(c.account.externalId) ?? []), record])
+      if (platform === 'tiktok') {
+        // Like TikTok: a receipt now, the post after a couple of status checks.
+        const receipt = `fake-publish-${randomBytes(4).toString('hex')}`
+        receipts.set(receipt, { remaining: 1, externalId })
+        return { receipt }
+      }
       return { externalId, permalink: record.permalink }
     },
+    ...(platform === 'tiktok'
+      ? {
+          async finishPublish(_c: unknown, receipt: string) {
+            const entry = receipts.get(receipt)
+            if (!entry) return { kind: 'permanent' as const, code: 'TIKTOK_UNKNOWN', message: 'Unknown receipt' }
+            if (entry.remaining > 0) {
+              entry.remaining--
+              return 'pending' as const
+            }
+            return { externalId: entry.externalId, permalink: `https://example.test/tiktok/${entry.externalId}` }
+          }
+        }
+      : {}),
     async findRecent(c, since) {
       return (published.get(c.account.externalId) ?? []).filter(p => p.ts >= since)
     },
@@ -121,6 +158,8 @@ export function fakeAdapter(platform: Platform): ChannelAdapter {
 export function resetFakeChannels() {
   published.clear()
   containers.clear()
+  receipts.clear()
+  fakeCreatorInfo.privacyOptions = ['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'SELF_ONLY']
   fakeOutbox.length = 0
   fakeRemovedPosts.clear()
   fakeEditedCaptions.clear()

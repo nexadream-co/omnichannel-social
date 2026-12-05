@@ -67,7 +67,9 @@ onMounted(async () => {
 })
 
 const canManage = computed(() => auth.hasAbility('accounts.manage'))
-const COMING_SOON: Platform[] = ['tiktok', 'youtube', 'x']
+// Platforms whose app keys are set get a connect card; the rest wait under "Segera hadir" instead of a dead button.
+const connectable = computed(() => data.value?.platforms.filter(p => p.configured) ?? [])
+const comingSoon = computed(() => data.value?.platforms.filter(p => !p.configured).map(p => p.platform) ?? [])
 
 function connectUrl(platform: Platform) {
   return `/api/app/channels/${platform}/connect?return=${encodeURIComponent(locale.value === 'en' ? '/en/app/accounts' : '/app/accounts')}`
@@ -224,7 +226,7 @@ async function disconnect(account: Account) {
       </template>
       <div class="grid gap-3 sm:grid-cols-3">
         <div
-          v-for="entry in data.platforms"
+          v-for="entry in connectable"
           :key="entry.platform"
           class="rounded-2xl bg-elevated/70 p-4 flex flex-col gap-3"
         >
@@ -241,18 +243,27 @@ async function disconnect(account: Account) {
             {{ t(`accounts.hint.${entry.platform}`) }}
           </p>
           <UButton
-            :to="entry.configured && auth.emailVerified.value ? connectUrl(entry.platform) : undefined"
+            :to="auth.emailVerified.value ? connectUrl(entry.platform) : undefined"
             external
-            :disabled="!entry.configured || !auth.emailVerified.value"
+            :disabled="!auth.emailVerified.value"
             block
-            :label="entry.configured ? t('accounts.connect', { platform: PLATFORM_META[entry.platform].name }) : t('accounts.notConfigured')"
+            :label="t('accounts.connect', { platform: PLATFORM_META[entry.platform].name })"
           />
         </div>
       </div>
-      <div class="mt-4 flex flex-wrap gap-2 items-center">
+      <p
+        v-if="!connectable.length"
+        class="text-sm text-muted"
+      >
+        {{ t('accounts.notConfigured') }}
+      </p>
+      <div
+        v-if="comingSoon.length"
+        class="mt-4 flex flex-wrap gap-2 items-center"
+      >
         <span class="text-sm text-muted">{{ t('accounts.soon') }}:</span>
         <UBadge
-          v-for="platform in COMING_SOON"
+          v-for="platform in comingSoon"
           :key="platform"
           color="neutral"
           variant="subtle"

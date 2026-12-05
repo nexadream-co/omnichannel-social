@@ -760,7 +760,11 @@
     "hint": {
       "instagram": "Business or Creator account. Posts, Reels, Stories and Auto reply.",
       "threads": "Text, photo and video posts. Links are clickable.",
-      "facebook": "Facebook Pages you manage. Links are clickable."
+      "facebook": "Facebook Pages you manage. Links are clickable.",
+      "tiktok": "Videos and photo slides straight to your TikTok profile. Caption links are not clickable.",
+      "youtube": "Vertical videos up to 3 minutes become Shorts, other videos regular videos on your channel.",
+      "x": "Text, photo and video posts. Links are clickable.",
+      "linkedin": "Your LinkedIn profile: text, photos and videos. Links are clickable."
     },
     "help": "Your Instagram account must be Business or Creator.",
     "helpLink": "How to switch →",
@@ -785,7 +789,7 @@
       "cancelled": "Connecting was cancelled. Try again any time.",
       "state": "The connection session expired. Try again.",
       "personal_account": "Personal Instagram accounts can't be used yet. Switch to a Creator or Business account (free, 1 minute), then connect again.",
-      "no_accounts": "No accounts could be connected. For Facebook, make sure you are an admin of a Page.",
+      "no_accounts": "No account to connect. For Facebook, make sure you are an admin of a Page. For YouTube, create a channel first.",
       "exchange": "The platform can't be reached right now. Try again shortly.",
       "email_not_verified": "Verify your email first to connect social accounts.",
       "limit_reached": "Your plan’s account limit is reached. Upgrade to add more.",
@@ -868,6 +872,22 @@
     },
     "facebook": {
       "unavailable": "Facebook isn't available yet."
+    },
+    "tiktok": {
+      "linkNotClickable": "Links in TikTok captions are not clickable. Put them in your Etalase and write \"link in bio\".",
+      "unavailable": "TikTok is not available yet.",
+      "privacyRequired": "Choose who can see your TikTok post.",
+      "discloseChoice": "TikTok promotional content: choose \"Your brand\", \"Branded content\", or both.",
+      "brandedNotPrivate": "Branded content on TikTok cannot be \"Only me\". Choose who can see it."
+    },
+    "youtube": {
+      "unavailable": "YouTube is not available yet."
+    },
+    "x": {
+      "unavailable": "X is not available yet."
+    },
+    "linkedin": {
+      "unavailable": "LinkedIn is not available yet."
     }
   },
   "composer": {
@@ -946,6 +966,37 @@
       "countdownDays": "Goes live in {d} d {h} h",
       "calendar": "See in Calendar",
       "again": "Schedule another"
+    },
+    "tiktok": {
+      "title": "TikTok settings",
+      "postingAs": "Posting as {name}",
+      "privacy": "Who can see this?",
+      "privacyPlaceholder": "Choose…",
+      "privacyOption": {
+        "PUBLIC_TO_EVERYONE": "Everyone",
+        "MUTUAL_FOLLOW_FRIENDS": "Friends (mutual follows)",
+        "FOLLOWER_OF_CREATOR": "Followers",
+        "SELF_ONLY": "Only me"
+      },
+      "privateBranded": "Branded content cannot be \"Only me\"",
+      "allowComments": "Allow comments",
+      "allowDuet": "Allow Duet",
+      "allowStitch": "Allow Stitch",
+      "offByCreator": "Turned off in your TikTok settings",
+      "disclose": "Promotional content",
+      "discloseHint": "Turn on if this post promotes a brand, product or service in exchange for something of value.",
+      "yourBrand": "Your brand",
+      "yourBrandHint": "You are promoting your own business. Labelled \"Promotional content\".",
+      "brandedContent": "Branded content",
+      "brandedContentHint": "Another brand pays or rewards you. Labelled \"Paid partnership\".",
+      "consent": "By posting, you agree to TikTok's {music}.",
+      "consentBranded": "By posting, you agree to TikTok's {policy} and {music}.",
+      "music": "Music Usage Confirmation",
+      "policy": "Branded Content Policy",
+      "tooLong": "This TikTok account can post videos of at most {max} seconds.",
+      "processing": "After publishing, TikTok can take a few minutes to show the post on your profile.",
+      "loadFailed": "TikTok settings could not be loaded.",
+      "retry": "Try again"
     }
   },
   "mediaEditor": {
@@ -2273,5 +2324,16 @@
     "graceEyebrow": "Payment pending",
     "graceTitle": "Your plan is about to drop",
     "graceBody": "Pay before {date} to keep your features."
+  },
+  "formatOn": {
+    "tiktok": {
+      "reel": "Video",
+      "feed": "Photo",
+      "carousel": "Photo slides"
+    },
+    "youtube": {
+      "reel": "Shorts",
+      "feed": "Video"
+    }
   }
 }

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { PLATFORMS } from '#shared/channels/types'
+
 interface Attempt { step: string, outcome: string, errorCode: string | null, errorSubcode: string | null, fbtraceId: string | null, createdAt: string }
 interface Row { id: string, workspaceId: string, workspaceName: string, platform: string, format: string, status: string, scheduledAt: string | null, attemptCount: number, lastErrorCode: string | null, lastErrorMsg: string | null, updatedAt: string, attempts: Attempt[] }
 
@@ -60,7 +62,7 @@ async function retry(row: Row) {
       />
       <USelect
         v-model="platform"
-        :items="[{ value: 'all', label: 'Semua platform' }, { value: 'instagram', label: 'Instagram' }, { value: 'threads', label: 'Threads' }, { value: 'facebook', label: 'Facebook' }]"
+        :items="[{ value: 'all', label: 'Semua platform' }, ...PLATFORMS.map(value => ({ value, label: PLATFORM_LABEL[value] }))]"
         class="w-40"
       />
       <USelect

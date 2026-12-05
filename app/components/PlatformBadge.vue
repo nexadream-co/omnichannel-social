@@ -13,6 +13,7 @@ const SKIN: Record<Platform, string> = {
   instagram: 'bg-[radial-gradient(circle_at_30%_107%,#fdf497_0%,#fdf497_5%,#fd5949_45%,#d6249f_60%,#285aeb_90%)] text-white',
   facebook: 'bg-[#1877F2] text-white',
   youtube: 'bg-[#FF0000] text-white',
+  linkedin: 'bg-[#0A66C2] text-white',
   threads: 'bg-black text-white dark:bg-white dark:text-black',
   tiktok: 'bg-black text-white dark:bg-white dark:text-black',
   x: 'bg-black text-white dark:bg-white dark:text-black'

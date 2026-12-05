@@ -15,6 +15,7 @@ export interface PreviewEntry {
 /** What followers will see: avatar and handle, the picture at the shape the platform shows, the caption cut where the feed cuts it. */
 const props = defineProps<{ entries: PreviewEntry[], media: UploadItem[] }>()
 const { t } = useI18n()
+const formatLabel = useFormatLabel()
 
 const active = ref<Platform | null>(null)
 const platforms = computed(() => [...new Set(props.entries.map(e => e.platform))])
@@ -75,7 +76,7 @@ const slide = ref(0)
           color="neutral"
           variant="subtle"
           class="ml-auto"
-          :label="t(`format.${current.format}`)"
+          :label="formatLabel(current.platform, current.format)"
         />
       </div>
       <div
