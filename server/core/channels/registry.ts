@@ -3,6 +3,7 @@ import type { ChannelAdapter } from './adapter'
 import { facebookAdapter } from './facebook'
 import { fakeAdapter, isFakeMode } from './fake'
 import { instagramAdapter } from './instagram'
+import { linkedinAdapter } from './linkedin'
 import { threadsAdapter } from './threads'
 import { tiktokAdapter } from './tiktok'
 import { xAdapter } from './x'
@@ -14,7 +15,8 @@ const REAL: Partial<Record<Platform, ChannelAdapter>> = {
   facebook: facebookAdapter,
   tiktok: tiktokAdapter,
   youtube: youtubeAdapter,
-  x: xAdapter
+  x: xAdapter,
+  linkedin: linkedinAdapter
 }
 
 /** null = not available yet ("Segera hadir"). */

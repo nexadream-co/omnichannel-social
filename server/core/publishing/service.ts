@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or, sql } from 'dr
 import { z } from 'zod'
 import { CHANNELS, PLATFORM_META } from '../../../shared/channels/registry'
 import { defaultFormat } from '../../../shared/channels/formats'
-import type { MediaMeta, Platform, PostFormat, TargetOptions } from '../../../shared/channels/types'
+import { PLATFORMS, type MediaMeta, type Platform, type PostFormat, type TargetOptions } from '../../../shared/channels/types'
 import { hasBlockingIssues, validateTarget } from '../../../shared/channels/validate'
 import { OVERDUE_GRACE_MS, isOverdue } from '../../../shared/utils/overdue'
 import { CONTENT_PILLARS } from '../../../shared/utils/planner'
@@ -320,7 +320,7 @@ export async function getPost(ctx: WorkspaceContext, postId: string) {
 
 export const postListQuerySchema = z.object({
   tab: z.enum(['scheduled', 'draft', 'published', 'failed', 'all']).default('all'),
-  platform: z.enum(['instagram', 'threads', 'facebook']).optional(),
+  platform: z.enum(PLATFORMS).optional(),
   // Only for tab=scheduled: what still waits for its time, or what missed it (reconnect or a stuck run).
   due: z.enum(['upcoming', 'overdue']).optional()
 })

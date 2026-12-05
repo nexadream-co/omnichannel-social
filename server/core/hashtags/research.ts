@@ -1,6 +1,6 @@
 import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { Platform } from '../../../shared/channels/types'
+import { PLATFORMS, type Platform } from '../../../shared/channels/types'
 import { extractRawTags, normalizeTag } from '../../../shared/hashtags/parse'
 import { checkTags, type TagCheck } from '../../../shared/hashtags/quality'
 import { profileCaption, suggestFromLibrary, tagFit } from '../../../shared/hashtags/relevance'
@@ -30,7 +30,7 @@ const PENDING_GIVE_UP_MS = 2 * 60_000
 
 export const researchSchema = z.object({
   caption: z.string().max(70_000).default(''),
-  platforms: z.array(z.enum(['instagram', 'threads', 'facebook'])).max(3).default([]),
+  platforms: z.array(z.enum(PLATFORMS)).max(PLATFORMS.length).default([]),
   extraTags: z.array(z.string().trim().max(60)).max(30).default([])
 })
 export type ResearchInput = z.infer<typeof researchSchema>

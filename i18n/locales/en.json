@@ -750,8 +750,9 @@
       "threads": "Text, photo and video posts. Links are clickable.",
       "facebook": "Facebook Pages you manage. Links are clickable.",
       "tiktok": "Videos and photo slides straight to your TikTok profile. Caption links are not clickable.",
-      "youtube": "Vertical videos up to 3 minutes become Shorts on your channel.",
-      "x": "Text, photo and video posts. Links are clickable."
+      "youtube": "Vertical videos up to 3 minutes become Shorts, other videos regular videos on your channel.",
+      "x": "Text, photo and video posts. Links are clickable.",
+      "linkedin": "Your LinkedIn profile: text, photos and videos. Links are clickable."
     },
     "help": "Your Instagram account must be Business or Creator.",
     "helpLink": "How to switch →",
@@ -872,6 +873,9 @@
     },
     "x": {
       "unavailable": "X is not available yet."
+    },
+    "linkedin": {
+      "unavailable": "LinkedIn is not available yet."
     }
   },
   "composer": {
@@ -2270,7 +2274,8 @@
       "carousel": "Photo slides"
     },
     "youtube": {
-      "reel": "Shorts"
+      "reel": "Shorts",
+      "feed": "Video"
     }
   }
 }

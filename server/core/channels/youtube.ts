@@ -4,8 +4,8 @@ import { ChannelError, type AdapterError, type ChannelAdapter, type PlatformPost
 import { httpRequest, PlatformHttpError, retryAfterFrom } from './http-client'
 
 /**
- * YouTube Data API v3 with Google OAuth (offline access), docs/PLATFORM-CONSTRAINTS.md. Shorts only: the caption's
- * first line becomes the title, the whole caption the description. Uploads are a resumable session (one call opens
+ * YouTube Data API v3 with Google OAuth (offline access), docs/PLATFORM-CONSTRAINTS.md. Shorts and regular videos: the
+ * caption's first line becomes the title, the whole caption the description. Uploads are a resumable session (one call opens
  * it, one PUT streams the file from our media URL); the PUT is the step that makes the video, so it lives in publish.
  * Uploads share one daily quota per Google Cloud project: quotaExceeded waits for the reset at midnight Pacific.
  */
@@ -28,6 +28,9 @@ async function token(fetchImpl: typeof fetch, form: Record<string, string>) {
     scopes: (data.scope ?? SCOPES.join(' ')).split(' ').filter(Boolean)
   }
 }
+
+/** Opens Shorts and regular videos alike. */
+const watchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`
 
 /** YouTube refuses < and > in titles and descriptions. */
 const clean = (text: string) => text.replace(/[<>]/g, '')
@@ -107,7 +110,7 @@ export const youtubeAdapter: ChannelAdapter = {
 
   async publish(c, t) {
     const video = t.media[0]
-    if (!video) throw new ChannelError({ kind: 'validation', code: 'NO_MEDIA', message: 'Shorts without a video' })
+    if (!video) throw new ChannelError({ kind: 'validation', code: 'NO_MEDIA', message: 'YouTube post without a video' })
     let source: Response
     try {
       source = await c.fetch(video.url, { signal: AbortSignal.timeout(30_000) })
@@ -151,7 +154,7 @@ export const youtubeAdapter: ChannelAdapter = {
     }
     if (!response.ok) throw new PlatformHttpError(response.status, body, response.headers, `HTTP ${response.status}`)
     if (!body?.id) throw new ChannelError({ kind: 'transient', code: 'NO_VIDEO_ID', message: 'YouTube returned no video id' })
-    return { externalId: body.id, permalink: `https://www.youtube.com/shorts/${body.id}` }
+    return { externalId: body.id, permalink: t.format === 'reel' ? `https://www.youtube.com/shorts/${body.id}` : watchUrl(body.id) }
   },
 
   async findRecent(c, since) {
@@ -161,7 +164,7 @@ export const youtubeAdapter: ChannelAdapter = {
     })
     return (data.items ?? [])
       .filter(item => item.snippet?.resourceId?.videoId)
-      .map(item => ({ externalId: item.snippet!.resourceId!.videoId!, caption: item.snippet?.description ?? '', ts: new Date(item.snippet?.publishedAt ?? 0), permalink: `https://www.youtube.com/shorts/${item.snippet!.resourceId!.videoId}` }))
+      .map(item => ({ externalId: item.snippet!.resourceId!.videoId!, caption: item.snippet?.description ?? '', ts: new Date(item.snippet?.publishedAt ?? 0), permalink: watchUrl(item.snippet!.resourceId!.videoId!) }))
       .filter(item => item.ts >= since)
   },
 
@@ -177,7 +180,7 @@ export const youtubeAdapter: ChannelAdapter = {
         const video = found.get(id)
         const n = (key: string) => Number(video?.statistics?.[key] ?? 0)
         rows.push(video
-          ? { externalId: id, caption: video.snippet?.description ?? null, permalink: `https://www.youtube.com/shorts/${id}`, metrics: { views: n('viewCount'), likes: n('likeCount'), comments: n('commentCount') } }
+          ? { externalId: id, caption: video.snippet?.description ?? null, permalink: watchUrl(id), metrics: { views: n('viewCount'), likes: n('likeCount'), comments: n('commentCount') } }
           : { externalId: id, removed: true as const })
       }
     }

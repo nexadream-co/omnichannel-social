@@ -4,6 +4,7 @@ import { CHANNELS } from '../../shared/channels/registry'
 import { countXChars, hasBlockingIssues, validateTarget } from '../../shared/channels/validate'
 import type { AdapterCtx, ResolvedTarget } from '../../server/core/channels/adapter'
 import { PlatformHttpError, quoteBigInts } from '../../server/core/channels/http-client'
+import { classifyLinkedInError, linkedinAdapter, linkedinCommentary } from '../../server/core/channels/linkedin'
 import { classifyTikTokError, tiktokAdapter } from '../../server/core/channels/tiktok'
 import { classifyXError, pkceChallenge, xAdapter } from '../../server/core/channels/x'
 import { classifyYouTubeError, youtubeAdapter, youtubeTitle } from '../../server/core/channels/youtube'
@@ -37,11 +38,11 @@ const ctxFor = (impl: typeof fetch, meta: Record<string, unknown> = {}): Adapter
 const target = (overrides: Partial<ResolvedTarget> = {}): ResolvedTarget => ({ format: 'reel', caption: 'Racun skincare\nCek link di bio', media: [{ url: 'https://media.test/v.mp4', kind: 'video', coverMs: 1500 }], options: {}, ...overrides })
 
 beforeAll(() => {
-  Object.assign(process.env, { TIKTOK_CLIENT_KEY: 'tk', TIKTOK_CLIENT_SECRET: 'ts', X_CLIENT_ID: 'xid', X_CLIENT_SECRET: 'xs', YOUTUBE_CLIENT_ID: 'yid', YOUTUBE_CLIENT_SECRET: 'ys' })
+  Object.assign(process.env, { TIKTOK_CLIENT_KEY: 'tk', TIKTOK_CLIENT_SECRET: 'ts', X_CLIENT_ID: 'xid', X_CLIENT_SECRET: 'xs', YOUTUBE_CLIENT_ID: 'yid', YOUTUBE_CLIENT_SECRET: 'ys', LINKEDIN_CLIENT_ID: 'lid', LINKEDIN_CLIENT_SECRET: 'ls' })
   resetEnvCache()
 })
 afterAll(() => {
-  Object.assign(process.env, { TIKTOK_CLIENT_KEY: '', TIKTOK_CLIENT_SECRET: '', X_CLIENT_ID: '', X_CLIENT_SECRET: '', YOUTUBE_CLIENT_ID: '', YOUTUBE_CLIENT_SECRET: '' })
+  Object.assign(process.env, { TIKTOK_CLIENT_KEY: '', TIKTOK_CLIENT_SECRET: '', X_CLIENT_ID: '', X_CLIENT_SECRET: '', YOUTUBE_CLIENT_ID: '', YOUTUBE_CLIENT_SECRET: '', LINKEDIN_CLIENT_ID: '', LINKEDIN_CLIENT_SECRET: '' })
   resetEnvCache()
 })
 
@@ -248,5 +249,85 @@ describe('YouTube adapter', () => {
     expect(quota.kind).toBe('quota')
     expect(quota.retryAfter!.getUTCHours()).toBe(8)
     expect(classifyYouTubeError(new PlatformHttpError(400, { error: 'invalid_grant' }, null, 'x')).kind).toBe('auth')
+  })
+})
+
+describe('YouTube regular videos', () => {
+  it('a wide or long video is a regular video, a short vertical one a Short', () => {
+    expect(defaultFormat('youtube', [{ kind: 'video', width: 1080, height: 1920, durationMs: 60_000 }])).toBe('reel')
+    expect(defaultFormat('youtube', [{ kind: 'video', width: 1920, height: 1080, durationMs: 60_000 }])).toBe('feed')
+    expect(defaultFormat('youtube', [{ kind: 'video', width: 1080, height: 1920, durationMs: 240_000 }])).toBe('feed')
+    const long = [{ kind: 'video' as const, mime: 'video/mp4', bytes: 1, durationMs: 600_000 }]
+    expect(hasBlockingIssues(validateTarget(CHANNELS.youtube, { format: 'feed', caption: 'x' }, long))).toBe(false)
+    expect(hasBlockingIssues(validateTarget(CHANNELS.youtube, { format: 'reel', caption: 'x' }, long))).toBe(true)
+  })
+  it('links a regular video by its watch page', async () => {
+    const { impl } = scripted([
+      () => ({ bytes: 10, headers: { 'content-length': '10' } }),
+      () => ({ headers: { location: 'https://upload.test/s' } }),
+      () => ({ json: { id: 'vid2' } })
+    ])
+    await expect(youtubeAdapter.publish(ctxFor(impl), target({ format: 'feed' }), [])).resolves.toEqual({ externalId: 'vid2', permalink: 'https://www.youtube.com/watch?v=vid2' })
+  })
+})
+
+describe('LinkedIn adapter', () => {
+  it('escapes little-text characters and keeps #tags as hashtags', () => {
+    expect(linkedinCommentary('Diskon (50%) @toko #racun_skincare cek https://s.id/a_b')).toBe('Diskon \\(50%\\) \\@toko {hashtag|\\#|racun\\_skincare} cek https://s.id/a\\_b')
+    expect(linkedinCommentary('#promo hari ini & a#b')).toBe('{hashtag|\\#|promo} hari ini & a\\#b')
+  })
+  it('connects with OpenID Connect and posts text as the member', async () => {
+    const { impl, calls } = scripted([
+      () => ({ json: { access_token: 'at', expires_in: 5_184_000, scope: 'openid,profile,w_member_social' } }),
+      () => ({ json: { sub: 'abc123', name: 'Rina', picture: 'https://p/r.jpg' } })
+    ])
+    const [account] = await linkedinAdapter.oauth.exchange('code', 'https://app/cb', impl)
+    expect(account).toMatchObject({ externalId: 'abc123', username: 'Rina', refreshToken: null, scopes: ['openid', 'profile', 'w_member_social'] })
+    expect(String(calls[0]!.body)).toContain('client_secret=ls')
+    const posting = scripted([() => ({ status: 201, headers: { 'x-restli-id': 'urn:li:share:7' } })])
+    const c = { ...ctxFor(posting.impl), account: { ...ctxFor(posting.impl).account, externalId: 'abc123' } }
+    await expect(linkedinAdapter.prepare(c, target({ format: 'text', media: [] }))).resolves.toEqual({ ready: true })
+    await expect(linkedinAdapter.publish(c, target({ format: 'text', media: [], caption: 'Halo #kerja' }), [])).resolves.toEqual({ externalId: 'urn:li:share:7', permalink: 'https://www.linkedin.com/feed/update/urn:li:share:7/' })
+    const call = posting.calls[0]!
+    expect(call.headers['linkedin-version']).toMatch(/^\d{6}$/)
+    expect(call.headers['x-restli-protocol-version']).toBe('2.0.0')
+    expect(JSON.parse(String(call.body))).toMatchObject({ author: 'urn:li:person:abc123', commentary: 'Halo {hashtag|\\#|kerja}', visibility: 'PUBLIC', lifecycleState: 'PUBLISHED' })
+  })
+  it('uploads a video in the parts LinkedIn asks for, finalizes with their ETags, waits, then posts it', async () => {
+    const { impl, calls } = scripted([
+      () => ({ bytes: 10, headers: { 'content-length': '10' } }),
+      () => ({ json: { value: { video: 'urn:li:video:V1', uploadToken: 'tok', uploadInstructions: [{ uploadUrl: 'https://up/2', firstByte: 6, lastByte: 9 }, { uploadUrl: 'https://up/1', firstByte: 0, lastByte: 5 }] } } }),
+      () => ({ headers: { etag: 'e1' } }),
+      () => ({ headers: { etag: 'e2' } }),
+      () => ({ json: {} }),
+      () => ({ json: { status: 'PROCESSING' } }),
+      () => ({ json: { status: 'AVAILABLE' } }),
+      () => ({ status: 201, headers: { 'x-restli-id': 'urn:li:ugcPost:9' } })
+    ])
+    const c = ctxFor(impl)
+    const t = target({ format: 'feed' })
+    expect(await linkedinAdapter.prepare(c, t)).toEqual({ containerIds: ['urn:li:video:V1'] })
+    expect(JSON.parse(String(calls[1]!.body)).initializeUploadRequest).toMatchObject({ owner: 'urn:li:person:ext-1', fileSizeBytes: 10 })
+    expect([calls[2]!.url, (calls[2]!.body as Uint8Array).length, calls[3]!.url, (calls[3]!.body as Uint8Array).length]).toEqual(['https://up/1', 6, 'https://up/2', 4])
+    expect(JSON.parse(String(calls[4]!.body))).toEqual({ finalizeUploadRequest: { video: 'urn:li:video:V1', uploadToken: 'tok', uploadedPartIds: ['e1', 'e2'] } })
+    expect(await linkedinAdapter.checkStatus(c, ['urn:li:video:V1'])).toBe('pending')
+    expect(calls[5]!.url).toContain(encodeURIComponent('urn:li:video:V1'))
+    expect(await linkedinAdapter.checkStatus(c, ['urn:li:video:V1'])).toBe('ready')
+    await linkedinAdapter.publish(c, t, ['urn:li:video:V1'])
+    expect(JSON.parse(String(calls[7]!.body)).content).toEqual({ media: { id: 'urn:li:video:V1' } })
+  })
+  it('posts several photos as a multi-image post', async () => {
+    const { impl, calls } = scripted([() => ({ status: 201, headers: { 'x-restli-id': 'urn:li:share:8' } })])
+    await linkedinAdapter.publish(ctxFor(impl), target({ format: 'carousel', options: { altText: 'Produk' } }), ['urn:li:image:A', 'urn:li:image:B'])
+    expect(JSON.parse(String(calls[0]!.body)).content).toEqual({ multiImage: { images: [{ id: 'urn:li:image:A', altText: 'Produk' }, { id: 'urn:li:image:B', altText: 'Produk' }] } })
+  })
+  it('keeps a token without a refresh token until it runs out, and classifies errors', async () => {
+    const live = { accessToken: 'a', refreshToken: null, tokenExpiresAt: new Date(Date.now() + 86_400_000) }
+    await expect(linkedinAdapter.oauth.refresh!(live, fetch)).resolves.toEqual(live)
+    await expect(linkedinAdapter.oauth.refresh!({ ...live, tokenExpiresAt: new Date(Date.now() - 1000) }, fetch)).rejects.toMatchObject({ detail: { kind: 'auth' } })
+    expect(classifyLinkedInError(new PlatformHttpError(401, { code: 'EXPIRED_ACCESS_TOKEN' }, null, 'x')).kind).toBe('auth')
+    expect(classifyLinkedInError(new PlatformHttpError(422, { message: 'Content is a duplicate of urn:li:share:1' }, null, 'x')).kind).toBe('validation')
+    expect(classifyLinkedInError(new PlatformHttpError(429, {}, null, 'x')).kind).toBe('rate_limit')
+    expect(classifyLinkedInError(new PlatformHttpError(503, null, null, 'x')).kind).toBe('transient')
   })
 })

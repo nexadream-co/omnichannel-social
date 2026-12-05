@@ -132,6 +132,8 @@ META_WEBHOOK_VERIFY_TOKEN                # any long random string; must match th
 TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET # optional: TikTok Login Kit + Content Posting API
 X_CLIENT_ID / X_CLIENT_SECRET            # optional: X OAuth 2.0 client (confidential, "Web App")
 YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET  # optional: a Google OAuth client of its own, with the YouTube Data API enabled
+LINKEDIN_CLIENT_ID / LINKEDIN_CLIENT_SECRET  # optional: LinkedIn app with "Sign In with LinkedIn using OpenID Connect" + "Share on LinkedIn"
+LINKEDIN_API_VERSION                     # YYYYMM of LinkedIn's versioned API; move it forward before a version retires (about a year)
 ```
 
 A platform whose keys are empty shows under "Segera hadir" on Akun Sosial instead of a connect button.
@@ -159,7 +161,7 @@ Do not confuse the Instagram **webhook** URL (step 3) with the **OAuth redirect*
 
 Meta delivers **webhooks only once the app is Live** (published). Connecting accounts and publishing work in Development mode; comment-to-DM does not.
 
-**7. TikTok, X and YouTube (optional).** Register the redirect address in each developer portal, exactly as below:
+**7. TikTok, X, YouTube and LinkedIn (optional).** Register the redirect address in each developer portal, exactly as below:
 
 | Portal | Setting | Value |
 |---|---|---|
@@ -167,8 +169,9 @@ Meta delivers **webhooks only once the app is Live** (published). Connecting acc
 | developers.tiktok.com → your app → Content Posting API | Direct Post on; **verify the media domain** (URL prefix of `NUXT_PUBLIC_MEDIA_URL`) | TikTok pulls videos and photos from it (`PULL_FROM_URL`) |
 | developer.x.com → your app → User authentication settings | OAuth 2.0, type "Web App" (confidential), Callback URI | `https://socialz.fajrsyauqi.com/api/app/channels/x/callback` |
 | console.cloud.google.com → APIs & Services | Enable "YouTube Data API v3"; OAuth client (Web) → Authorized redirect URI | `https://socialz.fajrsyauqi.com/api/app/channels/youtube/callback` |
+| linkedin.com/developers → your app → Products | Add "Sign In with LinkedIn using OpenID Connect" and "Share on LinkedIn"; Auth → Authorized redirect URL | `https://socialz.fajrsyauqi.com/api/app/channels/linkedin/callback` |
 
-Before audits: TikTok posts only to private accounts and as "Hanya saya" (pick that in the TikTok card while testing); Google shows an "unverified app" screen and keeps uploads from unverified projects private; X needs prepaid credits (every post and read costs money, more with a link).
+Before audits: TikTok posts only to private accounts and as "Hanya saya" (pick that in the TikTok card while testing); Google shows an "unverified app" screen and keeps uploads from unverified projects private; X needs prepaid credits (every post and read costs money, more with a link). LinkedIn posts to the member's own profile (company Pages need LinkedIn's Community Management approval), and its logins last 60 days with no automatic renewal, so creators reconnect about every two months.
 
 ### Every day (tunnel mode)
 

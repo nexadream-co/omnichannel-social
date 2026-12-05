@@ -5,7 +5,7 @@ import { contentPillar, createdAt, id, tstz, updatedAt } from './_shared'
 import { users } from './creators'
 import { workspaces } from './tenancy'
 
-export const platform = pgEnum('platform', ['instagram', 'threads', 'facebook', 'tiktok', 'youtube', 'x'])
+export const platform = pgEnum('platform', ['instagram', 'threads', 'facebook', 'tiktok', 'youtube', 'x', 'linkedin'])
 export const socialAccountStatus = pgEnum('social_account_status', ['active', 'needs_reauth', 'revoked', 'disabled'])
 export const mediaKind = pgEnum('media_kind', ['image', 'video'])
 export const mediaStatus = pgEnum('media_status', ['uploading', 'processing', 'ready', 'failed'])

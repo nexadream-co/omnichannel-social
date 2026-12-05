@@ -1,5 +1,6 @@
 import { and, count, desc, eq, gte, ilike, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { PLATFORMS } from '../../../shared/channels/types'
 import { recordAudit } from '../audit'
 import { assertPermission, systemContext, type StaffContext } from '../context'
 import { bioPages, dmEvents, links, postTargets, publishAttempts, shortLinks, socialAccounts, webhookEvents, workspaces } from '../db/schema'
@@ -26,7 +27,7 @@ const audit = (ctx: StaffContext, action: string, extra: { workspaceId?: string 
 
 const FAILED_STATES = ['failed', 'publish_unknown', 'quota_deferred', 'needs_reauth'] as const
 export const failuresQuery = listQuery.extend({
-  platform: z.enum(['all', 'instagram', 'threads', 'facebook']).default('all'),
+  platform: z.enum(['all', ...PLATFORMS]).default('all'),
   errorCode: z.string().max(60).default(''),
   range: z.enum(['24h', '7d', '30d']).default('7d')
 })
@@ -79,7 +80,7 @@ export async function remindReconnect(ctx: StaffContext, targetId: string) {
 // ---------------------------------------------------------------- social account health
 
 export const accountsQuery = listQuery.extend({
-  platform: z.enum(['all', 'instagram', 'threads', 'facebook']).default('all'),
+  platform: z.enum(['all', ...PLATFORMS]).default('all'),
   status: z.enum(['all', 'active', 'needs_reauth', 'disabled']).default('all'),
   expiringWithinDays: z.coerce.number().int().min(0).max(90).default(0)
 })

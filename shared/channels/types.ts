@@ -1,4 +1,6 @@
-export type Platform = 'instagram' | 'threads' | 'facebook' | 'tiktok' | 'youtube' | 'x'
+/** Every platform, in display order; the `platform` database enum holds the same values. */
+export const PLATFORMS = ['instagram', 'threads', 'facebook', 'tiktok', 'youtube', 'x', 'linkedin'] as const
+export type Platform = typeof PLATFORMS[number]
 export type PostFormat = 'feed' | 'carousel' | 'reel' | 'story' | 'text'
 export type MediaKind = 'image' | 'video'
 

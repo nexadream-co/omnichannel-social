@@ -7,7 +7,8 @@ import { jobs, mediaAssets, plans, postTargets, publishAttempts, socialAccounts,
 import { resetEnvCache } from '../../server/core/env'
 import { runDue } from '../../server/core/jobs'
 import { setInlinePollDelays } from '../../server/core/publishing/pipeline'
-import { createPost } from '../../server/core/publishing/service'
+import { createPost, postListQuerySchema } from '../../server/core/publishing/service'
+import { researchSchema } from '../../server/core/hashtags/research'
 import { provisionWorkspace } from '../../server/core/registration'
 import { connectAccounts, decryptAccount, freshAccount, handleConnectCallback, pkceVerifier, startConnect, tiktokCreatorInfo } from '../../server/core/social-accounts'
 import { SEED_PLANS } from '../../shared/utils/plans'
@@ -115,6 +116,28 @@ describe('X and YouTube', () => {
   it('YouTube takes videos only', async () => {
     await expect(createPost(ctx, { caption: 'Foto', mediaIds: [imageId], targets: [{ socialAccountId: youtubeId }], mode: 'now' }))
       .rejects.toMatchObject({ statusCode: 422 })
+  })
+})
+
+describe('LinkedIn and YouTube videos', () => {
+  it('LinkedIn posts text and photos through the pipeline', async () => {
+    const [linkedinId] = (await connectAccounts(ctx, 'linkedin', [account('li-1', 'Rina')])).connected
+    await createPost(ctx, { caption: 'Halo #kerja', mediaIds: [], targets: [{ socialAccountId: linkedinId! }], mode: 'now' })
+    await run(2)
+    expect((await target(linkedinId!)).status).toBe('published')
+  })
+
+  it('a landscape video goes to YouTube as a regular video', async () => {
+    await getDb().update(mediaAssets).set({ width: 1920, height: 1080, durationMs: 400_000 }).where(eq(mediaAssets.id, videoId))
+    await createPost(ctx, { caption: 'Review lengkap', mediaIds: [videoId], targets: [{ socialAccountId: youtubeId }], mode: 'now' })
+    await run(2)
+    const row = await target(youtubeId)
+    expect([row.format, row.status]).toEqual(['feed', 'published'])
+  })
+
+  it('post filters and tag research accept every platform', async () => {
+    expect(postListQuerySchema.parse({ platform: 'linkedin' }).platform).toBe('linkedin')
+    expect(researchSchema.parse({ caption: 'x', platforms: ['tiktok', 'x', 'youtube', 'linkedin'] }).platforms).toHaveLength(4)
   })
 })
 

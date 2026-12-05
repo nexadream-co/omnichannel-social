@@ -750,8 +750,9 @@
       "threads": "Postingan teks, foto dan video. Link bisa diklik.",
       "facebook": "Halaman Facebook yang kamu kelola. Link bisa diklik.",
       "tiktok": "Video dan foto slide langsung ke profil TikTok-mu. Link di caption tidak bisa diklik.",
-      "youtube": "Video vertikal sampai 3 menit jadi Shorts di channel-mu.",
-      "x": "Postingan teks, foto dan video. Link bisa diklik."
+      "youtube": "Video vertikal sampai 3 menit jadi Shorts, video lain jadi video biasa di channel-mu.",
+      "x": "Postingan teks, foto dan video. Link bisa diklik.",
+      "linkedin": "Profil LinkedIn-mu: teks, foto dan video. Link bisa diklik."
     },
     "help": "Akun Instagram harus Bisnis atau Kreator.",
     "helpLink": "Cara ubah →",
@@ -872,6 +873,9 @@
     },
     "x": {
       "unavailable": "X belum tersedia."
+    },
+    "linkedin": {
+      "unavailable": "LinkedIn belum tersedia."
     }
   },
   "composer": {
@@ -2270,7 +2274,8 @@
       "carousel": "Foto slide"
     },
     "youtube": {
-      "reel": "Shorts"
+      "reel": "Shorts",
+      "feed": "Video"
     }
   }
 }

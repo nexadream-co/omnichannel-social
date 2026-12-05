@@ -23,7 +23,8 @@ const FAKE_ACCOUNTS: Record<Platform, () => ConnectedAccount[]> = {
   facebook: () => [account('100000000000001', 'Toko Kreator Demo'), account('100000000000002', 'Kreator Demo Official')],
   tiktok: () => [account('7300000000000000001', 'kreator.demo', { username: 'kreator.demo' })],
   youtube: () => [account('UCfake0000000000000000001', 'Kreator Demo', { uploadsPlaylistId: 'UUfake0000000000000000001' })],
-  x: () => [account('1800000000000000001', 'kreatordemo', { username: 'kreatordemo' })]
+  x: () => [account('1800000000000000001', 'kreatordemo', { username: 'kreatordemo' })],
+  linkedin: () => [account('fakeLinkedInMember01', 'Kreator Demo', { name: 'Kreator Demo' })]
 }
 
 function account(externalId: string, username: string, meta: Record<string, unknown> = {}): ConnectedAccount {
