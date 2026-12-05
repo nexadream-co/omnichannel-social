@@ -2,6 +2,7 @@
 import { DOWNGRADE_REASON_META, type DowngradeReason } from '#shared/utils/billing-history'
 import { FEATURE_KEYS, type FeatureKey, type LimitKey } from '#shared/utils/plans'
 import { PAYMENT_STATUS_KEYS, type PaymentStatusValue } from '#shared/utils/payments'
+import { useMediaQuery } from '@vueuse/core'
 
 interface Payment { id: string, orderId: string, amount: number, status: PaymentStatusValue, planSlug: string | null, period: 'monthly' | 'yearly', paymentType: string | null, redirectUrl: string | null, paidAt: string | null, expiresAt: string | null, createdAt: string }
 interface PlanCard { slug: string, name: string, description: string | null, priceMonthly: number, priceYearly: number, limits: Record<LimitKey, number>, features: Record<FeatureKey, boolean>, trialDays: number }
@@ -35,6 +36,9 @@ const period = ref<'monthly' | 'yearly'>('monthly')
 const history = ref<{ items: Payment[], meta: { page: number, limit: number, total: number } } | null>(null)
 const historyPage = ref(1)
 const busy = ref<string | null>(null)
+// The plan cards live in a modal; a link with ?plans=1 (rail card, upgrade dialog, trial line) opens it on arrival.
+const plansOpen = ref(false)
+const wide = useMediaQuery('(min-width: 640px)')
 const impersonating = computed(() => auth.impersonating.value)
 
 async function load() {
@@ -81,8 +85,13 @@ async function handleReturn() {
 }
 
 onMounted(async () => {
+  const wantsPlans = route.query.plans === '1'
   await handleReturn()
   await load()
+  if (wantsPlans) {
+    plansOpen.value = true
+    await router.replace({ query: {} })
+  }
 })
 
 const dateFmt = computed(() => new Intl.DateTimeFormat(locale.value === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' }))
@@ -187,13 +196,7 @@ const paymentColor = (status: PaymentStatusValue) => (status === 'paid' ? 'succe
       class="space-y-4"
     >
       <USkeleton class="h-28 w-full" />
-      <div class="grid gap-4 md:grid-cols-3">
-        <USkeleton
-          v-for="n in 3"
-          :key="n"
-          class="h-80 w-full"
-        />
-      </div>
+      <USkeleton class="h-40 w-full" />
     </div>
 
     <template v-else>
@@ -255,6 +258,13 @@ const paymentColor = (status: PaymentStatusValue) => (status === 'paid' ? 'succe
             </p>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
+            <UButton
+              v-if="view.plans.some(p => p.priceMonthly > 0)"
+              icon="i-lucide-sparkles"
+              :label="isPaidUp ? t('billing.changePlan') : t('billing.upgradePlan')"
+              :variant="view.lastDowngrade?.fromPlanSlug ? 'outline' : 'solid'"
+              @click="plansOpen = true"
+            />
             <UButton
               v-if="view.lastDowngrade?.fromPlanSlug && view.lastDowngrade.fromPlanName && view.checkoutAvailable"
               v-spark
@@ -328,8 +338,73 @@ const paymentColor = (status: PaymentStatusValue) => (status === 'paid' ? 'succe
         </ul>
       </UCard>
 
-      <!-- Plans -->
-      <div class="space-y-4">
+      <!-- History -->
+      <UCard :ui="{ body: 'p-0 sm:p-0' }">
+        <template #header>
+          <h2 class="font-semibold text-highlighted">
+            {{ t('billing.history') }}
+          </h2>
+        </template>
+        <EmptyState
+          v-if="!history?.items.length"
+          compact
+          icon="i-lucide-receipt"
+          :title="t('billing.historyEmpty')"
+          :description="t('billing.historyEmptyBody')"
+        />
+        <ul
+          v-else
+          class="divide-y divide-default"
+        >
+          <li
+            v-for="payment in history.items"
+            :key="payment.id"
+            class="px-4 py-3 flex items-center gap-3"
+          >
+            <div class="min-w-0 flex-1">
+              <p class="text-sm text-default">
+                {{ planName(payment.planSlug) }} · {{ payment.period === 'yearly' ? t('billing.yearly') : t('billing.monthly') }}
+              </p>
+              <p class="text-xs text-muted truncate">
+                {{ formatDateTime(payment.createdAt, { locale }) }} · {{ payment.orderId }}
+              </p>
+            </div>
+            <div class="text-right shrink-0 space-y-1">
+              <p class="text-sm font-medium text-highlighted">
+                {{ formatIDR(payment.amount, locale) }}
+              </p>
+              <UBadge
+                size="sm"
+                variant="subtle"
+                :color="paymentColor(payment.status)"
+                :label="t(PAYMENT_STATUS_KEYS[payment.status])"
+              />
+            </div>
+          </li>
+        </ul>
+        <div
+          v-if="history && history.meta.total > history.meta.limit"
+          class="flex justify-center p-3 border-t border-default"
+        >
+          <UPagination
+            v-model:page="historyPage"
+            :total="history.meta.total"
+            :items-per-page="history.meta.limit"
+          />
+        </div>
+      </UCard>
+    </template>
+
+    <!-- Plans: a modal opened from "Paket kamu" (or straight from an upgrade link, ?plans=1) -->
+    <UModal
+      v-if="view"
+      v-model:open="plansOpen"
+      :title="t('billing.plansTitle')"
+      :description="t('billing.subtitle')"
+      :fullscreen="!wide"
+      :ui="{ content: 'sm:max-w-5xl', body: 'space-y-4' }"
+    >
+      <template #body>
         <div class="flex justify-center">
           <UTabs
             v-model="period"
@@ -399,64 +474,8 @@ const paymentColor = (status: PaymentStatusValue) => (status === 'paid' ? 'succe
         <p class="text-xs text-muted text-center">
           {{ t('billing.methods') }}
         </p>
-      </div>
-
-      <!-- History -->
-      <UCard :ui="{ body: 'p-0 sm:p-0' }">
-        <template #header>
-          <h2 class="font-semibold text-highlighted">
-            {{ t('billing.history') }}
-          </h2>
-        </template>
-        <EmptyState
-          v-if="!history?.items.length"
-          compact
-          icon="i-lucide-receipt"
-          :title="t('billing.historyEmpty')"
-          :description="t('billing.historyEmptyBody')"
-        />
-        <ul
-          v-else
-          class="divide-y divide-default"
-        >
-          <li
-            v-for="payment in history.items"
-            :key="payment.id"
-            class="px-4 py-3 flex items-center gap-3"
-          >
-            <div class="min-w-0 flex-1">
-              <p class="text-sm text-default">
-                {{ planName(payment.planSlug) }} · {{ payment.period === 'yearly' ? t('billing.yearly') : t('billing.monthly') }}
-              </p>
-              <p class="text-xs text-muted truncate">
-                {{ formatDateTime(payment.createdAt, { locale }) }} · {{ payment.orderId }}
-              </p>
-            </div>
-            <div class="text-right shrink-0 space-y-1">
-              <p class="text-sm font-medium text-highlighted">
-                {{ formatIDR(payment.amount, locale) }}
-              </p>
-              <UBadge
-                size="sm"
-                variant="subtle"
-                :color="paymentColor(payment.status)"
-                :label="t(PAYMENT_STATUS_KEYS[payment.status])"
-              />
-            </div>
-          </li>
-        </ul>
-        <div
-          v-if="history && history.meta.total > history.meta.limit"
-          class="flex justify-center p-3 border-t border-default"
-        >
-          <UPagination
-            v-model:page="historyPage"
-            :total="history.meta.total"
-            :items-per-page="history.meta.limit"
-          />
-        </div>
-      </UCard>
-    </template>
+      </template>
+    </UModal>
 
     <UpgradeCelebration
       v-model:open="celebration.open"

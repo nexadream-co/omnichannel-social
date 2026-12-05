@@ -6,6 +6,7 @@ definePageMeta({ layout: 'auth' })
 const { t } = useI18n()
 const localePath = useLocalePath()
 const auth = useCreatorAuth()
+const { captcha, captchaReady, captchaHeaders, resetCaptcha } = useHumanCheck()
 useHead({ title: () => t('auth.forgotTitle') })
 
 const schema = computed(() => z.object({ email: z.email(t('authError.emailInvalid')) }))
@@ -17,10 +18,11 @@ const errorKey = ref<string | null>(null)
 async function onSubmit() {
   loading.value = true
   errorKey.value = null
-  const result = await auth.requestPasswordReset(state.email)
+  const result = await auth.requestPasswordReset(state.email, captchaHeaders())
   loading.value = false
+  resetCaptcha()
   // Always the same answer unless rate-limited (no account enumeration).
-  if (!result.ok && result.status === 429) errorKey.value = 'authError.rateLimited'
+  if (!result.ok && (result.status === 429 || result.code === 'CAPTCHA_FAILED')) errorKey.value = authErrorKey(result.code, result.status)
   else sent.value = true
 }
 </script>
@@ -29,7 +31,7 @@ async function onSubmit() {
   <UCard>
     <div class="space-y-6">
       <div class="space-y-1">
-        <h1 class="app-display text-2xl sm:text-3xl text-highlighted">
+        <h1 class="app-title text-2xl sm:text-3xl text-highlighted">
           {{ t('auth.forgotTitle') }}
         </h1>
         <p class="text-sm text-muted">
@@ -70,8 +72,13 @@ async function onSubmit() {
             size="lg"
           />
         </UFormField>
+        <HumanCheck
+          v-model="captcha"
+          action="forgot_password"
+        />
         <UButton
           type="submit"
+          :disabled="!captchaReady"
           block
           size="lg"
           :loading="loading"

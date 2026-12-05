@@ -5,16 +5,21 @@ definePageMeta({ layout: 'auth' })
 useHead({ title: 'Lupa kata sandi' })
 
 const auth = useStaffAuth()
+const { captcha, captchaReady, captchaHeaders, resetCaptcha } = useHumanCheck()
 const schema = z.object({ email: z.email('Format email tidak valid.') })
 const state = reactive({ email: '' })
 const loading = ref(false)
 const sent = ref(false)
+const captchaError = ref(false)
 
 async function onSubmit() {
   loading.value = true
-  await auth.requestPasswordReset(state.email)
+  const result = await auth.requestPasswordReset(state.email, captchaHeaders())
   loading.value = false
-  sent.value = true
+  resetCaptcha()
+  // Same answer whether or not the email exists; only a failed human check is reported.
+  if (!result.ok && result.code === 'CAPTCHA_FAILED') captchaError.value = true
+  else sent.value = true
 }
 </script>
 
@@ -24,6 +29,13 @@ async function onSubmit() {
       <h1 class="text-xl font-semibold text-highlighted">
         Lupa kata sandi
       </h1>
+      <UAlert
+        v-if="captchaError && !sent"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        title="Pemeriksaan keamanan gagal. Muat ulang halaman lalu coba lagi."
+      />
       <UAlert
         v-if="sent"
         color="success"
@@ -50,8 +62,13 @@ async function onSubmit() {
             size="lg"
           />
         </UFormField>
+        <HumanCheck
+          v-model="captcha"
+          action="admin_forgot_password"
+        />
         <UButton
           type="submit"
+          :disabled="!captchaReady"
           block
           size="lg"
           :loading="loading"

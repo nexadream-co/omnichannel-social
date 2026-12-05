@@ -2,7 +2,7 @@
 const { t } = useI18n()
 const localePath = useLocalePath()
 const { data: site } = await useFetch('/api/public/site')
-useSeoMeta({ title: () => t('legal.deleteTitle') })
+usePageSeo({ title: () => t('legal.deleteTitle'), description: () => t('legal.deleteIntro') })
 </script>
 
 <template>

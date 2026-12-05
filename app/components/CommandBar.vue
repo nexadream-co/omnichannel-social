@@ -21,7 +21,7 @@ onBeforeUnmount(() => {
     <div class="min-w-0">
       <h1
         ref="heading"
-        class="app-display text-highlighted"
+        class="app-title text-highlighted"
         :class="compact ? 'text-2xl' : 'text-3xl sm:text-4xl'"
       >
         {{ title }}

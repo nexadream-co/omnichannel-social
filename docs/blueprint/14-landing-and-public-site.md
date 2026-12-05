@@ -34,7 +34,7 @@ Sections, each with an anchor id used by the header nav (`scroll-mt-*` so the st
 6. **Testimonials** (optional, hidden when empty).
 7. **FAQ** (`#faq`): active FAQ rows ordered.
 8. **Contact** (`#kontak`): company email, WhatsApp, and the contact form.
-9. **Final CTA** band, then the shared **footer** (company identity, social icons only when set, links to legal pages and `/hapus-akun`).
+9. **Final CTA** band, then the shared **footer**: company identity and social icons (only when set), five link groups (Produk, Fitur, Bantuan, Perusahaan → nexadream.id, Legal incl. `/hapus-akun`), and a bottom line "© {year} Socialz by [Nexadream logo] Nexadream · v{version}" with the light / device / dark switch (`ThemeSwitch.vue`; the header keeps only language and sign-in).
 
 Motion: a reveal-on-scroll directive (500 ms ease-out) with two safety guards: the hidden state applies only once a runtime class is set on `<html>` (content never stays hidden if JS fails), and only under `prefers-reduced-motion: no-preference`. The directive's plugin must be **universal** (SSR needs `getSSRProps` returning `{}`), not `.client`.
 
@@ -97,8 +97,9 @@ Implemented in `server/routes/r/[slug].get.ts`. Full design in `../ARCHITECTURE.
 
 ## 6. SEO
 
-- `useSeoMeta` per page (title, description, OG tags); `htmlAttrs.lang` set from the active locale; `hreflang` alternates for `id` and `en` on the landing.
-- Landing emits JSON-LD (`Organization` and `SoftwareApplication`).
+- `usePageSeo` per public page sets title and description and mirrors them into the Open Graph and X cards. `layouts/default.vue` adds what every public page shares: `og:site_name`, `og:url` (the canonical URL), the share image `public/og-image.png` (1200×630) and `twitter:card = summary_large_image`. `useLocaleHead({ seo: true })` gives `htmlAttrs.lang`, the canonical link, `og:locale` and `hreflang` alternates for `id` and `en` (plus `x-default`).
+- Landing emits JSON-LD: `Organization` (logo, social profiles, Nexadream as parent), `WebSite`, `SoftwareApplication` (plans as offers) and `FAQPage` from the published FAQ.
+- Consoles and payment pages also answer with `X-Robots-Tag: noindex, nofollow` (`routeRules` for `/app/**`, `/en/app/**`, `/admin/**`, `/pay/**`), so a shared link never lands in search.
 - `server/routes/robots.txt.ts`, which answers per host:
 
   ```
@@ -118,7 +119,7 @@ Implemented in `server/routes/r/[slug].get.ts`. Full design in `../ARCHITECTURE.
   Disallow: /
   ```
 
-- `server/routes/sitemap.xml.ts` (main domain only): `/`, `/harga`, `/hapus-akun`, and every published `pages` row (`/privacy` and `/terms` mapped to their short routes, others at `/page/:slug`), with `lastmod` from `updatedAt`. Etalase pages are not listed in the main sitemap.
+- `server/routes/sitemap.xml.ts` (main domain only): `/`, `/harga`, `/hapus-akun`, and every published `pages` row (`/privacy` and `/terms` mapped to their short routes, others at `/page/:slug`), with `lastmod` from `updatedAt`, each listing its `id`, `en` and `x-default` alternates. Etalase pages are not listed in the main sitemap.
 - Favicons and touch icons in `public/`.
 
 ## 7. CMS content seeded at install

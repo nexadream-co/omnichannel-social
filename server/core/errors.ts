@@ -15,6 +15,7 @@ export type ErrorCode
     | 'NOT_FOUND'
     | 'CONFLICT'
     | 'RATE_LIMITED'
+    | 'CAPTCHA_FAILED'
     | 'SERVICE_UNAVAILABLE'
     | 'SERVER_ERROR'
 

@@ -7,6 +7,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
 const auth = useCreatorAuth()
+const { captcha, captchaReady, captchaHeaders, resetCaptcha } = useHumanCheck()
 const googleEnabled = useRuntimeConfig().public.googleEnabled
 useHead({ title: () => t('auth.loginTitle') })
 
@@ -31,8 +32,9 @@ const callbackError = computed(() => {
 async function onSubmit() {
   loading.value = true
   errorKey.value = null
-  const result = await auth.signIn(state)
+  const result = await auth.signIn(state, captchaHeaders())
   loading.value = false
+  resetCaptcha()
   if (!result.ok) {
     errorKey.value = authErrorKey(result.code, result.status)
     return
@@ -51,7 +53,7 @@ function google() {
   <UCard>
     <div class="space-y-6">
       <div class="space-y-1">
-        <h1 class="app-display text-2xl sm:text-3xl text-highlighted">
+        <h1 class="app-title text-2xl sm:text-3xl text-highlighted">
           {{ t('auth.loginTitle') }}
         </h1>
         <p class="text-sm text-muted">
@@ -116,8 +118,13 @@ function google() {
             {{ t('auth.forgotLink') }}
           </ULink>
         </div>
+        <HumanCheck
+          v-model="captcha"
+          action="login"
+        />
         <UButton
           type="submit"
+          :disabled="!captchaReady"
           block
           size="lg"
           :loading="loading"

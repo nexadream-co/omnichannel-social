@@ -243,6 +243,8 @@ MEDIA_PROCESSOR_SECRET=""      # HMAC for submit + callback
 BETTER_AUTH_SECRET=""          # REQUIRED in production; long random
 GOOGLE_CLIENT_ID=""            # optional; empty hides the Google button
 GOOGLE_CLIENT_SECRET=""        # redirect: ${SITE_URL}/api/app/auth/callback/google
+NUXT_PUBLIC_TURNSTILE_SITE_KEY=""  # Cloudflare Turnstile widget on sign-in, sign-up, reset, resend verification, contact
+TURNSTILE_SECRET_KEY=""        # server check of the widget's answer; both empty = human check off
 
 # Secrets at rest
 SETTINGS_SECRET=""             # AES key source for settings, gateway keys and social tokens; REQUIRED

@@ -3,7 +3,8 @@ import { CREATOR_NAV } from '#shared/utils/menus'
 
 /**
  * The tabs of Postingan, one entry in the menu: Kalender, Semua postingan, Galeri Media, Template. Each tab is its own page
- * (and address), so links such as /app/posts?tab=failed keep working.
+ * (and address), so links such as /app/posts?tab=failed keep working. The pages differ in width, so the row is centred
+ * (every page container is centred too) and doesn't jump between tabs.
  */
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -22,9 +23,10 @@ const tabs = computed(() => CREATOR_NAV
 <template>
   <nav
     :aria-label="t('nav.postsHub')"
-    class="mb-4"
+    class="mb-4 flex justify-center"
   >
-    <!-- Phone: four equal tabs across the screen, short labels only; wider screens add the icons and full labels. -->
+    <!-- Phone: four equal tabs across the screen, short labels only; wider screens add the icons and full labels.
+         Centred, so the tabs stay put when the tab pages have different widths. -->
     <ul class="flex w-full gap-1 rounded-lg bg-elevated p-1 sm:inline-flex sm:w-auto">
       <li
         v-for="tab in tabs"

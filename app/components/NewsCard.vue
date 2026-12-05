@@ -21,11 +21,21 @@ const range = ref<Range>('today')
 const regions = computed(() => [{ value: 'id' as const, label: t('news.region.id') }, { value: 'world' as const, label: t('news.region.world') }])
 const ranges = computed(() => [{ value: 'today' as const, label: t('news.range.today') }, { value: 'week' as const, label: t('news.range.week') }])
 
-const { data, status } = useAsyncData(
+const { data, status, refresh } = useAsyncData(
   'home-news',
   () => apiFetch<{ enabled: boolean, items: NewsItem[] }>('/api/app/news', { query: { region: region.value, range: range.value } }),
   { server: false, watch: [region, range] }
 )
+// An empty answer means the server just asked for a fresh read (news/service listNews): look again shortly, twice.
+let retries = 0
+let retryTimer: ReturnType<typeof setTimeout> | undefined
+watch(data, (value) => {
+  clearTimeout(retryTimer)
+  if (!value?.enabled || value.items.length || retries >= 2) return
+  retries++
+  retryTimer = setTimeout(() => refresh(), 12_000)
+})
+onBeforeUnmount(() => clearTimeout(retryTimer))
 const enabled = computed(() => data.value?.enabled !== false)
 const items = computed(() => data.value?.items ?? [])
 

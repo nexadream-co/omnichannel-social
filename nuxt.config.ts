@@ -34,14 +34,18 @@ export default defineNuxtConfig({
       shortUrl: process.env.NUXT_PUBLIC_SHORT_URL || 'http://localhost:3000',
       appEnv: process.env.NUXT_PUBLIC_APP_ENV || 'development',
       appVersion: pkg.version,
-      googleEnabled: Boolean(process.env.GOOGLE_CLIENT_ID)
+      googleEnabled: Boolean(process.env.GOOGLE_CLIENT_ID),
+      // Cloudflare Turnstile site key (public). Empty: no human check widget (TURNSTILE_SECRET_KEY must be empty too).
+      turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || ''
     }
   },
   routeRules: {
     '/**': { headers: securityHeaders },
-    '/app/**': { ssr: false },
-    '/en/app/**': { ssr: false },
-    '/admin/**': { ssr: false },
+    // Consoles and payment pages are never search results (robots.txt keeps crawlers out; this covers shared links).
+    '/app/**': { ssr: false, headers: { ...securityHeaders, 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/en/app/**': { ssr: false, headers: { ...securityHeaders, 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/admin/**': { ssr: false, headers: { ...securityHeaders, 'X-Robots-Tag': 'noindex, nofollow' } },
+    '/pay/**': { headers: { ...securityHeaders, 'X-Robots-Tag': 'noindex, nofollow' } },
     // Public Etalase: server-rendered, zero client JS (fast on cheap phones, strict CSP holds).
     '/bio/**': { noScripts: true },
     '/api/**': { cache: false }

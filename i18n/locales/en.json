@@ -69,7 +69,8 @@
     "needsReauth": "needs reconnecting",
     "templates": "Templates",
     "hubListShort": "All",
-    "hubMediaShort": "Media"
+    "hubMediaShort": "Media",
+    "version": "Socialz.id version {version}"
   },
   "auth": {
     "email": "Email",
@@ -132,7 +133,8 @@
     "nameShort": "Name must be at least 2 characters.",
     "passwordShort": "Password must be at least 8 characters.",
     "offline": "You are offline. Check your connection and try again.",
-    "reload": "This page needs a reload. Reload it and try again."
+    "reload": "This page needs a reload. Reload it and try again.",
+    "captcha": "The security check failed. Reload the page and try again."
   },
   "home": {
     "greeting": "Hi, {name}!",
@@ -323,7 +325,17 @@
       "legal": "Legal",
       "follow": "Follow us",
       "paymentPolicy": "Payment policy",
-      "help": "Help"
+      "help": "Help",
+      "features": "Features",
+      "helpCenter": "Help center",
+      "company": "Company",
+      "about": "About Nexadream",
+      "otherProducts": "Other products",
+      "blog": "Blog",
+      "careers": "Careers",
+      "by": "by",
+      "navLabel": "Footer menu",
+      "theme": "Theme"
     },
     "notFound": "Page not found",
     "plan": {
@@ -1485,7 +1497,28 @@
     "emptyTitle": "Paste your first Shopee or TikTok Shop link",
     "emptyBody": "The title, photo and price fill in by themselves.",
     "unsavedHint": "You have unsaved changes",
-    "insertEmptyTitle": "No products yet"
+    "insertEmptyTitle": "No products yet",
+    "csv": {
+      "menu": "More",
+      "importTitle": "Import product links from CSV",
+      "importHint": "Add many products at once from a spreadsheet (Excel or Google Sheets, saved as CSV).",
+      "export": "Export to CSV",
+      "importMenu": "Import from CSV",
+      "columns": "One product per row. Columns read: Product link (required), Product name, Price, Tags. Products already saved are skipped. Up to 500 rows.",
+      "example": "Download example CSV",
+      "pick": "Choose a CSV file",
+      "pickHint": "Up to 1 MB",
+      "rows": "{n} product rows",
+      "tooBig": "The file is too big. Up to 1 MB; split it into several files.",
+      "showInBio": "Also show on Etalase",
+      "showInBioHint": "When off, products only go into Product Links.",
+      "import": "Import",
+      "done": "{created} added · {duplicates} already saved · {skipped} skipped",
+      "doneFill": "Missing photos and prices fill in automatically within a few minutes.",
+      "skippedTitle": "Skipped rows",
+      "row": "Row {n}",
+      "exported": "Your CSV file is downloading."
+    }
   },
   "bio": {
     "title": "Storefront",
@@ -1844,7 +1877,10 @@
     "historyEmptyBody": "Your payments will show up here once you subscribe.",
     "selectUsage": "{posts} upcoming posts · {rules} active rules",
     "selectLater": "Not now",
-    "selectNow": "Choose now"
+    "selectNow": "Choose now",
+    "plansTitle": "Choose a plan",
+    "upgradePlan": "Upgrade plan",
+    "changePlan": "Change or renew plan"
   },
   "impersonation": {
     "banner": "You are impersonating {name}. Every action is recorded.",
@@ -1873,7 +1909,8 @@
       "analyticsExport": "Download statistics (CSV)",
       "teamAccess": "Team access",
       "activityLog": "Activity log",
-      "prioritySupport": "Priority support"
+      "prioritySupport": "Priority support",
+      "csvImportExport": "CSV import & export"
     }
   },
   "help": {
@@ -2215,5 +2252,20 @@
     "emptyTitle": "No templates yet",
     "blankHint": "Put the parts you change every post in square brackets, for example [product name].",
     "fromTemplate": "Caption from the \"{name}\" template. Replace the bracketed parts before you schedule it."
+  },
+  "humanCheck": {
+    "failed": "The security check could not load. Check your connection, then reload the page."
+  },
+  "railUpgrade": {
+    "trialEyebrow": "{plan} trial",
+    "trialTitle": "Days left: {n}",
+    "trialToday": "Ends today",
+    "trialBody": "Pick a plan now so your schedule and auto replies keep running after the trial.",
+    "planEyebrow": "{plan} plan",
+    "planTitle": "Unlock every feature",
+    "planBody": "Higher limits and the features still locked. No automatic charges.",
+    "graceEyebrow": "Payment pending",
+    "graceTitle": "Your plan is about to drop",
+    "graceBody": "Pay before {date} to keep your features."
   }
 }

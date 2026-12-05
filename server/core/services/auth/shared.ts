@@ -7,6 +7,7 @@ import { baseContext } from '../../context'
 import { env } from '../../env'
 import { consumeRateLimit, resetRateLimit } from '../../rate-limit'
 import { deferInScope } from '../../request-scope'
+import { CAPTCHA_FAILED_MESSAGE, CAPTCHA_HEADER, verifyCaptcha } from '../captcha'
 import type { Audience } from './types'
 
 export const INVALID_CREDENTIALS = 'Email atau kata sandi salah.'
@@ -55,12 +56,19 @@ function headerIp(headers: Headers | undefined): string | null {
   return headers.get('cf-connecting-ip') || headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null
 }
 
-/** Per-email sign-in limit + audit rows (docs/blueprint/03 §8). */
+/** better-auth endpoints a bot could use to send email or guess passwords: they need the human check. */
+const CAPTCHA_PATHS = new Set(['/sign-in/email', '/request-password-reset', '/forget-password', '/send-verification-email'])
+
+/** Human check (Turnstile), per-email sign-in limit + audit rows (docs/blueprint/03 §8). */
 export function signInHooks(audience: Audience): Pick<BetterAuthOptions, 'hooks'> {
   const scope = `login:${audience}`
   return {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        // Only browser requests carry headers; server-side auth.api calls (registration, tests) skip the check.
+        if (CAPTCHA_PATHS.has(ctx.path) && ctx.headers && !(await verifyCaptcha(ctx.headers.get(CAPTCHA_HEADER), headerIp(ctx.headers)))) {
+          throw new APIError('BAD_REQUEST', { message: CAPTCHA_FAILED_MESSAGE, code: 'CAPTCHA_FAILED' })
+        }
         if (ctx.path !== '/sign-in/email') return
         const email = normalizeEmail(String((ctx.body as { email?: string } | undefined)?.email ?? ''))
         if (!email) return

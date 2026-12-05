@@ -1,9 +1,13 @@
-import { and, asc, desc, gte, lt, sql } from 'drizzle-orm'
+import { and, asc, desc, gte, lt, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import type { CoreContext, WorkspaceContext } from '../context'
+import type { Database } from '../db/client'
 import { newsItems } from '../db/schema'
+import { enqueue } from '../jobs/enqueue'
+import { kick } from '../jobs/runner'
 import type { JobHandler } from '../jobs/types'
 import { newsSource, type NewsRegion } from '../services/news'
+import { consumeRateLimit } from '../rate-limit'
 import { getSettingBool } from '../settings'
 
 /** "Lagi rame" (ARCHITECTURE §8.9): headlines every hour, kept 14 days, free on every plan, rule-based. */
@@ -15,6 +19,8 @@ const SHOWN = 8
 const SAME_HOUR_MS = 30 * 60_000
 /** Still in the top list: seen in the last two hourly reads. */
 const CURRENT_MS = 2 * 60 * 60_000
+/** Older than this, a Beranda visit asks for a fresh read itself (a host without the per-minute tick still gets news). */
+const STALE_MS = 75 * 60_000
 
 export const newsQuerySchema = z.object({
   region: z.enum(NEWS_REGIONS).default('id'),
@@ -75,13 +81,21 @@ export async function storeHeadlines(ctx: Pick<CoreContext, 'db'>, region: NewsR
 }
 
 /**
- * Hari ini: stories first seen in the last 24 h, those still in the top list first, by their current rank.
- * Minggu ini: the last 7 days, by how many hours they stayed in the top list, then their best rank.
+ * Hari ini: stories first seen in the 24 h before the last read, those still in the top list first, by their current
+ * rank. Minggu ini: the 7 days before the last read, by how many hours they stayed in the top list, then their best
+ * rank. The window ends at the region's last read, not at "now", so a feed that stalled still shows its last headlines
+ * instead of an empty card; when that read is older than STALE_MS the visit queues a news.refresh and kicks it after
+ * the response (one live job at a time, through the singleton key).
  */
 export async function listNews(ctx: WorkspaceContext, query: z.infer<typeof newsQuerySchema>, now = new Date()): Promise<{ enabled: boolean, items: NewsItemView[] }> {
   if (!await getSettingBool('app.news.enabled', ctx.db)) return { enabled: false, items: [] }
-  const current = new Date(now.getTime() - CURRENT_MS)
-  const since = new Date(now.getTime() - (query.range === 'today' ? 1 : 7) * 86_400_000)
+  const [latest] = await ctx.db.select({ at: max(newsItems.lastSeenAt) }).from(newsItems).where(sql`${newsItems.region} = ${query.region}`)
+  const lastRead = latest?.at ? new Date(latest.at) : null
+  if (!lastRead || now.getTime() - lastRead.getTime() > STALE_MS) await requestRefresh(ctx, now)
+  if (!lastRead) return { enabled: true, items: [] }
+  const anchor = lastRead.getTime() < now.getTime() ? lastRead : now
+  const current = new Date(anchor.getTime() - CURRENT_MS)
+  const since = new Date(anchor.getTime() - (query.range === 'today' ? 1 : 7) * 86_400_000)
   const isCurrent = sql<boolean>`${newsItems.lastSeenAt} >= ${current.toISOString()}`
   const rows = await ctx.db.select({
     id: newsItems.id, title: newsItems.title, source: newsItems.source, url: newsItems.url,
@@ -94,6 +108,20 @@ export async function listNews(ctx: WorkspaceContext, query: z.infer<typeof news
     .limit(SHOWN)
   return {
     enabled: true,
-    items: rows.map(r => ({ ...r, hot: Boolean(r.hot), publishedAt: r.publishedAt?.toISOString() ?? null, firstSeenAt: r.firstSeenAt.toISOString() }))
+    items: rows.map(r => ({ ...r, hot: Boolean(r.hot && now.getTime() - anchor.getTime() <= CURRENT_MS), publishedAt: r.publishedAt?.toISOString() ?? null, firstSeenAt: r.firstSeenAt.toISOString() }))
+  }
+}
+
+/**
+ * Queues a news.refresh and runs it after the response: at most one per 15 minutes across all visitors (so a blocked
+ * feed isn't hammered), and never next to a live one (singleton key).
+ */
+async function requestRefresh(ctx: CoreContext, now: Date) {
+  try {
+    if (!(await consumeRateLimit('news.refresh:visit', 1, 15 * 60_000, ctx.db, now)).allowed) return
+    const jobId = await enqueue(ctx.db, 'news.refresh', {}, { singletonKey: 'news.refresh:visit' })
+    if (jobId) ctx.defer(kick(ctx as CoreContext & { db: Database }, [jobId]))
+  } catch (error) {
+    ctx.log.warn('news.refresh.request_failed', { error: (error as Error).message })
   }
 }

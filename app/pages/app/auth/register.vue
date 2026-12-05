@@ -8,6 +8,7 @@ definePageMeta({ layout: 'auth' })
 const { t } = useI18n()
 const localePath = useLocalePath()
 const auth = useCreatorAuth()
+const { captcha, captchaReady, captchaHeaders, resetCaptcha } = useHumanCheck()
 const googleEnabled = useRuntimeConfig().public.googleEnabled
 useHead({ title: () => t('auth.registerTitle') })
 
@@ -28,13 +29,14 @@ async function onSubmit() {
   loading.value = true
   errorMessage.value = null
   try {
-    await auth.signUp({ ...state, phone: state.phone || undefined, acceptTerms: true })
+    await auth.signUp({ ...state, phone: state.phone || undefined, acceptTerms: true }, captchaHeaders())
     await navigateTo({ path: localePath('/app'), query: { welcome: '1' } })
   } catch (caught) {
     // Server messages are Bahasa sentences meant to be shown verbatim (docs/blueprint/12 §4).
     errorMessage.value = extractErrorMessage(caught, t('authError.generic'))
   } finally {
     loading.value = false
+    resetCaptcha()
   }
 }
 </script>
@@ -43,7 +45,7 @@ async function onSubmit() {
   <UCard>
     <div class="space-y-6">
       <div class="space-y-1">
-        <h1 class="app-display text-2xl sm:text-3xl text-highlighted">
+        <h1 class="app-title text-2xl sm:text-3xl text-highlighted">
           {{ t('auth.registerTitle') }}
         </h1>
         <p class="text-sm text-muted">
@@ -146,8 +148,13 @@ async function onSubmit() {
             </template>
           </UCheckbox>
         </UFormField>
+        <HumanCheck
+          v-model="captcha"
+          action="register"
+        />
         <UButton
           type="submit"
+          :disabled="!captchaReady"
           block
           size="lg"
           :loading="loading"

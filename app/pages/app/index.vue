@@ -119,7 +119,7 @@ async function dismiss() {
     class="w-full max-w-3xl lg:max-w-6xl mx-auto space-y-6"
   >
     <div class="space-y-2">
-      <h1 class="app-display text-3xl sm:text-4xl text-highlighted">
+      <h1 class="app-title text-3xl sm:text-4xl text-highlighted">
         {{ t('home.greeting', { name: profile.user.name.split(' ')[0] }) }}
       </h1>
       <p class="text-muted">

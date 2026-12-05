@@ -17,6 +17,8 @@ const schema = z.object({
   BETTER_AUTH_SECRET: z.string().default(''),
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
+  /** Cloudflare Turnstile secret; empty turns the human check off (the site key is NUXT_PUBLIC_TURNSTILE_SITE_KEY). */
+  TURNSTILE_SECRET_KEY: z.string().default(''),
   SETTINGS_SECRET: z.string().default(''),
 
   CRON_SECRET: z.string().default(''),

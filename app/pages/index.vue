@@ -13,27 +13,51 @@ const localePath = useLocalePath()
 const config = useRuntimeConfig()
 const { data } = await useFetch<Landing>('/api/public/landing')
 
-useSeoMeta({
+usePageSeo({
   title: () => `${data.value?.company.name ?? 'Socialz.id'} · ${t('landing.heroTitle')}`,
-  description: () => data.value?.company.tagline || t('landing.heroBody'),
-  ogTitle: () => t('landing.heroTitle'),
-  ogDescription: () => t('landing.heroBody'),
-  ogType: 'website',
-  twitterCard: 'summary_large_image'
+  description: () => data.value?.company.tagline || t('landing.heroBody')
 })
-// Organization + SoftwareApplication (docs/blueprint/14 §6).
-useHead(() => ({
-  script: [{
-    type: 'application/ld+json',
-    innerHTML: JSON.stringify([
-      { '@context': 'https://schema.org', '@type': 'Organization', 'name': data.value?.company.name ?? 'Socialz.id', 'url': config.public.siteUrl, 'email': data.value?.company.email || undefined },
-      {
-        '@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': data.value?.company.name ?? 'Socialz.id', 'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Web',
-        'offers': (data.value?.plans ?? []).map(p => ({ '@type': 'Offer', 'name': p.name, 'price': p.priceMonthly, 'priceCurrency': 'IDR' }))
-      }
-    ])
-  }]
-}))
+useSeoMeta({ ogType: 'website' })
+// Organization, WebSite, SoftwareApplication and FAQPage (docs/blueprint/14 §6), so search can show the brand, the
+// plans and the FAQ answers right in the result.
+const siteUrl = config.public.siteUrl.replace(/\/+$/, '')
+const plainText = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+useHead(() => {
+  const company = data.value?.company
+  const name = company?.name ?? 'Socialz.id'
+  const handle = (v: string) => v.replace(/^@/, '').replace(/^https?:\/\/[^/]+\//, '')
+  const sameAs = [
+    company?.instagram && `https://instagram.com/${handle(company.instagram)}`,
+    company?.threads && `https://threads.net/@${handle(company.threads)}`,
+    company?.tiktok && `https://tiktok.com/@${handle(company.tiktok)}`,
+    company?.youtube && (company.youtube.startsWith('http') ? company.youtube : `https://youtube.com/@${handle(company.youtube)}`)
+  ].filter(Boolean) as string[]
+  const faqs = data.value?.faqs ?? []
+  return {
+    script: [{
+      type: 'application/ld+json',
+      innerHTML: JSON.stringify([
+        {
+          '@context': 'https://schema.org', '@type': 'Organization', 'name': name, 'url': siteUrl, 'logo': `${siteUrl}/apple-touch-icon.png`,
+          'email': company?.email || undefined, 'sameAs': sameAs.length ? sameAs : undefined,
+          'parentOrganization': { '@type': 'Organization', 'name': 'Nexadream', 'url': 'https://nexadream.id' }
+        },
+        { '@context': 'https://schema.org', '@type': 'WebSite', 'name': name, 'url': siteUrl, 'inLanguage': locale.value === 'en' ? 'en-US' : 'id-ID' },
+        {
+          '@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': name, 'applicationCategory': 'BusinessApplication', 'operatingSystem': 'Web',
+          'description': t('landing.heroBody'), 'url': siteUrl, 'image': `${siteUrl}/og-image.png`,
+          'offers': (data.value?.plans ?? []).map(p => ({ '@type': 'Offer', 'name': p.name, 'price': p.priceMonthly, 'priceCurrency': 'IDR', 'url': `${siteUrl}/harga` }))
+        },
+        ...(faqs.length
+          ? [{
+              '@context': 'https://schema.org', '@type': 'FAQPage',
+              'mainEntity': faqs.map(f => ({ '@type': 'Question', 'name': f.question, 'acceptedAnswer': { '@type': 'Answer', 'text': plainText(f.answer) } }))
+            }]
+          : [])
+      ])
+    }]
+  }
+})
 
 const registrationOpen = computed(() => data.value?.registrationOpen !== false)
 const { signedIn } = usePublicSession()
@@ -326,7 +350,7 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
             v-for="(key, index) in features"
             :key="key"
             v-reveal
-            class="flex flex-col rounded-[2rem] bg-white/[0.06] p-6 ring-1 ring-white/10 sm:p-7"
+            class="flex flex-col rounded-[1.25rem] bg-white/[0.06] p-6 ring-1 ring-white/10 sm:p-7"
             :style="stagger(index)"
           >
             <span class="text-sm font-black italic text-(--color-brand-400)">{{ String(index + 1).padStart(2, '0') }}</span>
@@ -374,10 +398,10 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
             v-for="(key, index) in features"
             :key="key"
             v-reveal
-            class="group landing-card flex flex-col rounded-[2rem] p-2.5"
+            class="group landing-card flex flex-col rounded-[1.25rem] p-2.5"
             :style="stagger(index)"
           >
-            <div class="relative aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-elevated">
+            <div class="relative aspect-[4/3] overflow-hidden rounded-xl bg-elevated">
               <img
                 :src="unsplash(featureCards[key].photo, 640)"
                 alt=""
@@ -386,7 +410,7 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
                 loading="lazy"
                 class="size-full object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-105"
               >
-              <span class="landing-pin absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-2xl bg-white/95 py-2 pr-3.5 pl-2 text-neutral-900 shadow-lg backdrop-blur">
+              <span class="landing-pin absolute bottom-3 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-xl bg-white/95 py-2 pr-3.5 pl-2 text-neutral-900 shadow-lg backdrop-blur">
                 <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--color-brand-50) text-(--color-brand-600)">
                   <UIcon
                     :name="featureCards[key].icon"
@@ -429,10 +453,10 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
             v-for="(step, index) in steps"
             :key="step.title"
             v-reveal
-            class="group landing-card flex flex-col rounded-[2rem] p-2.5"
+            class="group landing-card flex flex-col rounded-[1.25rem] p-2.5"
             :style="stagger(index)"
           >
-            <div class="relative aspect-[4/3] overflow-hidden rounded-[1.5rem] bg-elevated">
+            <div class="relative aspect-[4/3] overflow-hidden rounded-xl bg-elevated">
               <img
                 :src="unsplash(step.photo, 640)"
                 alt=""
@@ -472,7 +496,7 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
     <!-- Just starting out: a creator's photo with the reassurances beside it -->
     <section class="pb-16 sm:pb-28">
       <UContainer>
-        <div class="landing-card grid items-center gap-10 overflow-hidden rounded-[2rem] p-6 sm:rounded-[2.75rem] sm:p-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14 lg:p-14">
+        <div class="landing-card grid items-center gap-10 overflow-hidden rounded-[1.25rem] p-6 sm:rounded-3xl sm:p-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14 lg:p-14">
           <div
             v-reveal
             class="relative mx-auto w-full max-w-sm"
@@ -527,7 +551,7 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
                 class="landing-pin flex gap-3"
                 :style="{ '--pin-delay': `${200 + index * 90}ms` }"
               >
-                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <UIcon
                     :name="point.icon"
                     class="size-5"
@@ -614,7 +638,7 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
           type="multiple"
           :ui="{
             root: 'space-y-3',
-            item: 'landing-card rounded-[1.75rem] border-b-0 px-6',
+            item: 'landing-card rounded-[1.25rem] border-b-0 px-6',
             trigger: 'py-5 text-base font-semibold italic text-highlighted',
             trailingIcon: 'text-muted',
             body: 'pb-5 text-muted whitespace-pre-line'
@@ -660,7 +684,7 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
             />
           </div>
         </div>
-        <div class="landing-card rounded-[2rem] p-6 sm:rounded-[2.5rem] sm:p-8">
+        <div class="landing-card rounded-[1.25rem] p-6 sm:rounded-3xl sm:p-8">
           <LandingContactForm />
         </div>
       </UContainer>
@@ -675,7 +699,7 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
         <div class="landing-bob">
           <BrandMark
             v-reveal
-            class="landing-tile mx-auto size-20 -rotate-6 sm:size-24"
+            class="landing-icon mx-auto size-20 -rotate-6 sm:size-24"
           />
         </div>
         <h2 class="landing-display text-4xl sm:text-6xl text-balance">

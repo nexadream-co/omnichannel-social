@@ -2,7 +2,7 @@
 /** Pricing as its own page, for ads and shared links (docs/blueprint/14 §1). */
 const { t } = useI18n()
 const { data } = await useFetch<{ plans: { slug: string, name: string }[], faqs: { id: string, question: string, answer: string }[], trialPlanSlug: string, registrationOpen: boolean, company: { name: string } }>('/api/public/landing')
-useSeoMeta({ title: () => `${t('landing.pricingTitle')} · ${data.value?.company.name ?? 'Socialz.id'}`, description: () => t('landing.pricingBody') })
+usePageSeo({ title: () => `${t('landing.pricingTitle')} · ${data.value?.company.name ?? 'Socialz.id'}`, description: () => t('landing.pricingBody') })
 
 const FIT_SLUGS = ['gratis', 'kreator', 'pro'] as const
 const fit = computed(() => FIT_SLUGS.map(slug => ({ slug, name: data.value?.plans.find(p => p.slug === slug)?.name ?? t(`landing.fit.${slug}.name`), text: t(`landing.fit.${slug}.text`) })))

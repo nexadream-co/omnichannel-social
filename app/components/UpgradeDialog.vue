@@ -45,7 +45,7 @@ const featureLabel = computed(() => state.value.feature ? FEATURE_META[state.val
         />
         <UButton
           v-if="canBuy"
-          :to="localePath('/app/billing')"
+          :to="localePath({ path: '/app/billing', query: { plans: '1' } })"
           :label="t('upgrade.seePlans')"
           @click="open = false"
         />

@@ -6,7 +6,8 @@ const entitlements = useEntitlements()
 const data = computed(() => entitlements.data.value)
 const canBuy = computed(() => auth.hasAbility('billing.manage'))
 
-// Quiet, never a pop-up (docs/blueprint/06 §9).
+// Quiet, never a pop-up (docs/blueprint/06 §9). On desktop the rail's upgrade card says the same to anyone who can
+// buy, so the line shows there only for roles without that card.
 const message = computed(() => {
   const e = data.value
   if (!e) return null
@@ -32,6 +33,7 @@ function close() {
     <div
       v-if="visible"
       class="mx-4 mt-1 sm:mx-6 lg:mx-8 rounded-full bg-primary/10 ps-4 pe-2 py-1.5 text-sm flex flex-wrap items-center justify-between gap-2"
+      :class="canBuy ? 'lg:hidden' : ''"
     >
       <span class="flex items-center gap-2 text-default">
         <UIcon
@@ -43,7 +45,7 @@ function close() {
       <span class="ms-auto flex items-center gap-1">
         <ULink
           v-if="canBuy"
-          :to="localePath('/app/billing')"
+          :to="localePath({ path: '/app/billing', query: { plans: '1' } })"
           class="text-primary font-medium"
         >
           {{ data?.isInGrace ? t('trialBanner.pay') : t('trialBanner.choose') }}

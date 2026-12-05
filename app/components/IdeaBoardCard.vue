@@ -119,7 +119,7 @@ useDragSource(el, {
     :role="floating ? undefined : 'button'"
     :tabindex="floating ? -1 : 0"
     :aria-label="floating ? undefined : idea.title"
-    class="group/card relative overflow-hidden rounded-xl bg-default text-left select-none [-webkit-touch-callout:none] outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    class="group/card relative overflow-hidden rounded-[0.75rem] bg-default text-left select-none [-webkit-touch-callout:none] outline-none focus-visible:ring-2 focus-visible:ring-primary"
     :class="[
       ghost ? 'opacity-40 border-2 border-dashed border-accented' : floating ? 'shadow-(--app-shadow-lift)' : 'shadow-(--app-shadow-card)',
       !hasPicture && !ghost && idea.pillar ? ['border-l-4', PILLAR_EDGE[idea.pillar]] : '',

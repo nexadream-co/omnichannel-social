@@ -5,6 +5,8 @@ export function authErrorKey(code: string | undefined, status?: number): string 
   if (status === 403 && (!code || ['FORBIDDEN', 'INVALID_ORIGIN', 'MISSING_OR_NULL_ORIGIN', 'INVALID_CALLBACK_URL'].includes(code))) return 'authError.reload'
   if (status === 429 || code === 'RATE_LIMITED' || code === 'TOO_MANY_REQUESTS') return 'authError.rateLimited'
   switch (code) {
+    case 'CAPTCHA_FAILED':
+      return 'authError.captcha'
     case 'INVALID_EMAIL_OR_PASSWORD':
     case 'INVALID_PASSWORD':
     case 'INVALID_EMAIL':

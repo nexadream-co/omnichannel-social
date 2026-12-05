@@ -33,6 +33,22 @@ onMounted(async () => {
   await entitlements.load()
 })
 
+// Spreadsheet import / export (plan feature csvImportExport): locked entries open the upgrade dialog.
+const csvOpen = ref(false)
+const csvLocked = computed(() => Boolean(entitlements.data.value) && !entitlements.can('csvImportExport'))
+const csvMenu = computed(() => [[
+  { label: t('links.csv.importMenu'), icon: 'i-lucide-file-up', trailingIcon: csvLocked.value ? 'i-lucide-lock' : undefined, onSelect: () => (csvLocked.value ? entitlements.upgradeRequired('csvImportExport') : (csvOpen.value = true)) },
+  { label: t('links.csv.export'), icon: 'i-lucide-file-down', trailingIcon: csvLocked.value ? 'i-lucide-lock' : undefined, onSelect: exportCsv }
+]])
+function exportCsv() {
+  if (csvLocked.value) return entitlements.upgradeRequired('csvImportExport')
+  const link = document.createElement('a')
+  link.href = '/api/app/links/export'
+  link.download = ''
+  link.click()
+  toast.add({ title: t('links.csv.exported'), icon: 'i-lucide-file-down' })
+}
+
 const open = ref(false)
 const saving = ref(false)
 const form = reactive({ destinationUrl: '', title: '', priceIdr: null as number | null, showInBio: true, customSlug: '' })
@@ -155,6 +171,18 @@ const searching = computed(() => Boolean(list.search.value.trim()) || showArchiv
         :label="t('links.add')"
         @click="openAdd"
       />
+      <UDropdownMenu
+        :items="csvMenu"
+        :content="{ align: 'end' }"
+      >
+        <UButton
+          icon="i-lucide-ellipsis"
+          color="neutral"
+          variant="soft"
+          square
+          :aria-label="t('links.csv.menu')"
+        />
+      </UDropdownMenu>
     </CommandBar>
 
     <LinkPasteField
@@ -425,5 +453,9 @@ const searching = computed(() => Boolean(list.search.value.trim()) || showArchiv
         </UCollapsible>
       </div>
     </FormSlideover>
+    <LinkCsvSheet
+      v-model:open="csvOpen"
+      @imported="list.refresh()"
+    />
   </div>
 </template>

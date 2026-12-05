@@ -7,6 +7,7 @@ useHead({ title: 'Masuk back-office' })
 
 const route = useRoute()
 const auth = useStaffAuth()
+const { captcha, captchaReady, captchaHeaders, resetCaptcha } = useHumanCheck()
 const schema = z.object({ email: z.email('Format email tidak valid.'), password: z.string().min(1, 'Masukkan kata sandi.') })
 const state = reactive({ email: '', password: '' })
 const loading = ref(false)
@@ -16,6 +17,7 @@ const MESSAGES: Record<string, string> = {
   'authError.rateLimited': 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.',
   'authError.invalidCredentials': 'Email atau kata sandi salah.',
   'authError.offline': 'Kamu sedang offline. Cek koneksi lalu coba lagi.',
+  'authError.captcha': 'Pemeriksaan keamanan gagal. Muat ulang halaman lalu coba lagi.',
   'authError.reload': 'Halaman ini perlu dimuat ulang. Muat ulang lalu coba lagi.',
   'authError.generic': 'Terjadi kesalahan. Coba lagi sebentar lagi.'
 }
@@ -23,8 +25,9 @@ const MESSAGES: Record<string, string> = {
 async function onSubmit() {
   loading.value = true
   error.value = null
-  const result = await auth.signIn(state)
+  const result = await auth.signIn(state, captchaHeaders())
   loading.value = false
+  resetCaptcha()
   if (!result.ok) {
     error.value = MESSAGES[authErrorKey(result.code, result.status)] ?? MESSAGES['authError.generic']!
     return
@@ -86,8 +89,13 @@ async function onSubmit() {
             Lupa kata sandi?
           </ULink>
         </div>
+        <HumanCheck
+          v-model="captcha"
+          action="admin_login"
+        />
         <UButton
           type="submit"
+          :disabled="!captchaReady"
           block
           size="lg"
           :loading="loading"

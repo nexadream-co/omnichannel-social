@@ -9,6 +9,20 @@ const { data: site } = await useFetch<Site>('/api/public/site')
 // lang + hreflang alternates for id/en (docs/blueprint/14 §6).
 const localeHead = useLocaleHead({ seo: true })
 useHead(() => ({ htmlAttrs: { lang: localeHead.value.htmlAttrs?.lang }, link: localeHead.value.link, meta: localeHead.value.meta }))
+// Site-wide share card: every public page gets the brand image, site name and its own canonical URL as og:url.
+const siteUrl = useRuntimeConfig().public.siteUrl.replace(/\/+$/, '')
+const canonical = computed(() => localeHead.value.link?.find(link => link.rel === 'canonical')?.href || `${siteUrl}${route.path}`)
+useSeoMeta({
+  ogSiteName: () => site.value?.company.name || 'Socialz.id',
+  ogUrl: () => canonical.value,
+  ogImage: `${siteUrl}/og-image.png`,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageAlt: () => t('landing.heroTitle'),
+  ogImageType: 'image/png',
+  twitterCard: 'summary_large_image',
+  twitterImage: `${siteUrl}/og-image.png`
+})
 
 const onLanding = computed(() => route.path === localePath('/'))
 const sections = computed(() => [
@@ -51,6 +65,44 @@ onMounted(() => {
 })
 onBeforeUnmount(() => sectionObserver?.disconnect())
 
+const appVersion = useRuntimeConfig().public.appVersion
+const year = new Date().getFullYear()
+
+// Footer menu groups. Section links reuse the landing anchors; "Perusahaan" points at Nexadream's own site.
+const footerGroups = computed(() => [
+  { title: t('landing.footer.product'), links: [
+    { label: t('landing.nav.features'), to: sectionLink('fitur') },
+    { label: t('landing.nav.how'), to: sectionLink('cara-kerja') },
+    { label: t('landing.nav.pricing'), to: localePath('/harga') },
+    { label: t('landing.nav.faq'), to: sectionLink('faq') }
+  ] },
+  { title: t('landing.footer.features'), links: [
+    { label: t('nav.calendar'), to: sectionLink('fitur') },
+    { label: t('nav.links'), to: sectionLink('fitur') },
+    { label: t('nav.bio'), to: sectionLink('fitur') },
+    { label: t('nav.autoReply'), to: sectionLink('fitur') }
+  ] },
+  { title: t('landing.footer.help'), links: [
+    { label: t('landing.footer.helpCenter'), to: localePath('/page/bantuan') },
+    { label: t('landing.nav.contact'), to: sectionLink('kontak') },
+    signedIn.value
+      ? { label: t('landing.ctaApp'), to: localePath('/app') }
+      : { label: t('landing.ctaLogin'), to: localePath('/app/auth/login') }
+  ] },
+  { title: t('landing.footer.company'), links: [
+    { label: t('landing.footer.about'), to: 'https://nexadream.id', external: true },
+    { label: t('landing.footer.otherProducts'), to: 'https://nexadream.id/products', external: true },
+    { label: t('landing.footer.blog'), to: 'https://blog.nexadream.id', external: true },
+    { label: t('landing.footer.careers'), to: 'https://nexadream.id/careers', external: true }
+  ] },
+  { title: t('landing.footer.legal'), links: [
+    { label: t('auth.privacy'), to: localePath('/privacy') },
+    { label: t('auth.terms'), to: localePath('/terms') },
+    { label: t('landing.footer.paymentPolicy'), to: localePath('/page/kebijakan-pembayaran') },
+    { label: t('legal.deleteShort'), to: localePath('/hapus-akun') }
+  ] }
+] as { title: string, links: { label: string, to: string, external?: boolean }[] }[])
+
 const socials = computed(() => {
   const c = site.value?.company
   if (!c) return []
@@ -89,7 +141,6 @@ const socials = computed(() => {
         </nav>
         <div class="flex items-center gap-1">
           <LocaleSwitch />
-          <UColorModeButton />
           <UButton
             v-if="signedIn"
             :to="localePath('/app')"
@@ -173,13 +224,17 @@ const socials = computed(() => {
       <slot />
     </main>
 
-    <footer class="border-t border-(--landing-hairline) py-10 text-sm">
-      <UContainer class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="space-y-2 lg:col-span-2">
-          <p class="landing-display text-xl">
-            {{ site?.company.name || t('app.name') }}
-          </p>
-          <p class="text-muted max-w-sm">
+    <footer class="border-t border-(--landing-hairline) pt-12 pb-8 text-sm">
+      <UContainer class="grid gap-10 lg:grid-cols-[1.4fr_3fr]">
+        <div class="space-y-3">
+          <NuxtLink
+            :to="localePath('/')"
+            class="group inline-flex items-center gap-2"
+          >
+            <BrandMark class="size-7" />
+            <span class="landing-display text-xl">{{ site?.company.name || t('app.name') }}</span>
+          </NuxtLink>
+          <p class="text-muted max-w-xs">
             {{ site?.company.tagline }}
           </p>
           <p
@@ -190,7 +245,7 @@ const socials = computed(() => {
           </p>
           <div
             v-if="socials.length"
-            class="flex gap-3 pt-2"
+            class="flex gap-3 pt-1"
           >
             <a
               v-for="s in socials"
@@ -208,61 +263,62 @@ const socials = computed(() => {
             </a>
           </div>
         </div>
-        <div class="space-y-2">
-          <p class="font-medium text-highlighted">
-            {{ t('landing.footer.product') }}
-          </p>
-          <NuxtLink
-            :to="localePath('/harga')"
-            class="block text-muted hover:text-default"
+        <nav
+          class="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5"
+          :aria-label="t('landing.footer.navLabel')"
+        >
+          <div
+            v-for="group in footerGroups"
+            :key="group.title"
+            class="space-y-2.5"
           >
-            {{ t('landing.nav.pricing') }}
-          </NuxtLink>
-          <NuxtLink
-            :to="localePath('/page/bantuan')"
-            class="block text-muted hover:text-default"
-          >
-            {{ t('landing.footer.help') }}
-          </NuxtLink>
-          <NuxtLink
-            :to="sectionLink('kontak')"
-            class="block text-muted hover:text-default"
-          >
-            {{ t('landing.nav.contact') }}
-          </NuxtLink>
-        </div>
-        <div class="space-y-2">
-          <p class="font-medium text-highlighted">
-            {{ t('landing.footer.legal') }}
-          </p>
-          <NuxtLink
-            :to="localePath('/privacy')"
-            class="block text-muted hover:text-default"
-          >
-            {{ t('auth.privacy') }}
-          </NuxtLink>
-          <NuxtLink
-            :to="localePath('/terms')"
-            class="block text-muted hover:text-default"
-          >
-            {{ t('auth.terms') }}
-          </NuxtLink>
-          <NuxtLink
-            :to="localePath('/page/kebijakan-pembayaran')"
-            class="block text-muted hover:text-default"
-          >
-            {{ t('landing.footer.paymentPolicy') }}
-          </NuxtLink>
-          <NuxtLink
-            :to="localePath('/hapus-akun')"
-            class="block text-muted hover:text-default"
-          >
-            {{ t('legal.deleteShort') }}
-          </NuxtLink>
-        </div>
+            <p class="font-medium text-highlighted">
+              {{ group.title }}
+            </p>
+            <template
+              v-for="link in group.links"
+              :key="link.label"
+            >
+              <a
+                v-if="link.external"
+                :href="link.to"
+                target="_blank"
+                rel="noopener"
+                class="block text-muted hover:text-default"
+              >{{ link.label }}</a>
+              <NuxtLink
+                v-else
+                :to="link.to"
+                class="block text-muted hover:text-default"
+              >
+                {{ link.label }}
+              </NuxtLink>
+            </template>
+          </div>
+        </nav>
       </UContainer>
-      <UContainer class="mt-8 pt-6 border-t border-(--landing-hairline) text-xs text-dimmed">
-        © {{ new Date().getFullYear() }} {{ site?.company.legalName || site?.company.name || t('app.name') }}
+      <UContainer class="mt-10 flex flex-col-reverse gap-4 border-t border-(--landing-hairline) pt-6 text-xs text-dimmed sm:flex-row sm:items-center sm:justify-between">
+        <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span>© {{ year }} Socialz {{ t('landing.footer.by') }}</span>
+          <a
+            href="https://nexadream.id"
+            target="_blank"
+            rel="noopener"
+            class="inline-flex items-center gap-1 font-medium text-muted hover:text-default"
+          >
+            <img
+              src="/brand/nexadream.png"
+              alt=""
+              width="22"
+              height="16"
+              class="h-3.5 w-auto"
+            >
+            Nexadream
+          </a>
+          <span aria-hidden="true">·</span>
+          <span>v{{ appVersion }}</span>
+        </p>
+        <ThemeSwitch />
       </UContainer>
     </footer>
   </div>

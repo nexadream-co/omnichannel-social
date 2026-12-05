@@ -29,7 +29,8 @@ export const FEATURE_KEYS = [
   'analyticsExport',   // CSV export of statistics
   'teamAccess',        // invite editors / viewers
   'activityLog',       // workspace-visible audit trail
-  'prioritySupport'
+  'prioritySupport',
+  'csvImportExport'    // Link Produk ⇄ spreadsheet (import and export CSV); migration 0025
 ] as const
 export type FeatureKey = (typeof FEATURE_KEYS)[number]
 
@@ -89,6 +90,7 @@ Always read plan JSON through `normalizeLimits` / `normalizeFeatures`. A new key
 | teamAccess | – | – | ✓ |
 | activityLog | – | ✓ | ✓ |
 | prioritySupport | – | – | ✓ |
+| csvImportExport | – | ✓ | ✓ |
 
 Prices include PPN; confirm with a tax advisor before launch. Settings: `billing.trialPlanSlug = 'kreator'`, `billing.defaultPlanSlug = 'gratis'`, `billing.gracePeriodDays = 3`, `billing.oneTrialPerEmail = true`.
 
@@ -210,9 +212,10 @@ Three behaviours exist; one is picked per rule:
 | `activityLogRetentionDays` | activity log query (also capped by `privacy.auditRetentionDays`) | window clamped |
 | `anyDestination` | link create/edit (when `channels.links.freePlanAllowlistOnly` is on) | 402 `PLAN_REQUIRED` for non-allowlisted domains; existing links keep working |
 | `customSlug` | create / edit a short link | custom slug ignored on save → auto slug, with a hint that it's a Kreator feature |
-| `analyticsExport` | `requireEntitlement` on export routes | 402 `PLAN_REQUIRED` |
+| `analyticsExport` | `requireEntitlement` on export routes (**not built yet**: the plan cards list it, no statistics export route exists) | 402 `PLAN_REQUIRED` |
 | `teamAccess` | team page + invite | 402 `PLAN_REQUIRED` |
 | `activityLog` | activity endpoint | 402 `PLAN_REQUIRED` |
+| `csvImportExport` | `GET /api/app/links/export`, `POST /api/app/links/import` | 402 `PLAN_REQUIRED`; the Link Produk ⋯ menu shows a lock and opens the upgrade dialog |
 
 Retention **clamps** rather than refuses on purpose: a shorter chart the creator understands beats an error they cannot act on.
 

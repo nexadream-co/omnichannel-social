@@ -71,7 +71,11 @@ const items = computed<DropdownMenuItem[][]>(() => {
     },
     { label: t('nav.help'), icon: 'i-lucide-life-buoy', to: localePath('/app/help') }
   ])
-  groups.push([{ label: t('nav.signOut'), icon: 'i-lucide-log-out', onSelect: () => auth.signOut() }])
+  groups.push([
+    { label: t('nav.signOut'), icon: 'i-lucide-log-out', onSelect: () => auth.signOut() },
+    // Which release this is, for support chats ("versi berapa?").
+    { type: 'label' as const, label: t('nav.version', { version: useRuntimeConfig().public.appVersion }) }
+  ])
   return groups
 })
 </script>

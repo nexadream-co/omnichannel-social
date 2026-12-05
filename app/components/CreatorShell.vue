@@ -14,7 +14,12 @@ useMomentWatch()
 // The "ink rail + paper desk" tokens (main.css) hang on <html>, so menus and sheets teleported to <body> follow them.
 useHead({ htmlAttrs: { class: 'creator-app' } })
 // Hidden when the plan already has every feature, or when this role can't buy (docs/blueprint/06 §6).
-const showUpgrade = computed(() => Boolean(entitlements.data.value) && !entitlements.hasEveryFeature.value && auth.hasAbility('billing.manage'))
+// The trial countdown and a payment that is late show even on the top plan.
+const showUpgradeCard = computed(() => {
+  const e = entitlements.data.value
+  if (!e || !auth.hasAbility('billing.manage')) return false
+  return !entitlements.hasEveryFeature.value || e.isTrialing || e.isInGrace
+})
 
 const canCompose = computed(() => auth.hasAbility('posts.write'))
 
@@ -120,6 +125,7 @@ useResizeObserver(railMenu, placePill)
           :to="localePath('/app')"
           :aria-label="collapsed ? t('app.name') : undefined"
           class="group flex items-center gap-2.5 min-w-0 text-lg text-highlighted"
+          :class="collapsed ? 'w-full justify-center' : ''"
         >
           <BrandMark class="size-8" />
           <span
@@ -138,7 +144,7 @@ useResizeObserver(railMenu, placePill)
           :square="collapsed"
           block
           size="lg"
-          class="mb-3 rounded-full bg-brand-600 text-white hover:bg-brand-500 active:bg-brand-500 shadow-[0_10px_24px_-10px_var(--color-brand-500)]"
+          class="compose-gradient mb-3 rounded-full text-white"
         />
         <div
           ref="railMenu"
@@ -157,30 +163,17 @@ useResizeObserver(railMenu, placePill)
             :collapsed="collapsed"
             tooltip
             class="relative isolate"
-            :ui="{ link: 'rounded-full px-3 py-2', linkLeadingIcon: 'motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110' }"
+            :ui="{ link: collapsed ? 'rounded-full justify-center px-2.5 py-2' : 'rounded-full px-3 py-2', linkLeadingIcon: 'motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110' }"
           />
         </div>
         <RailAccounts :collapsed="collapsed" />
       </template>
 
       <template #footer="{ collapsed }">
-        <UTooltip
-          v-if="showUpgrade"
-          :text="t('upgrade.rail')"
-          :disabled="!collapsed"
-          :content="{ side: 'right' }"
-        >
-          <UButton
-            :to="localePath('/app/billing')"
-            icon="i-lucide-sparkles"
-            :label="collapsed ? undefined : t('upgrade.rail')"
-            :aria-label="t('upgrade.rail')"
-            variant="soft"
-            :square="collapsed"
-            block
-            class="justify-start rounded-full"
-          />
-        </UTooltip>
+        <RailUpgradeCard
+          v-if="showUpgradeCard"
+          :collapsed="collapsed"
+        />
         <div
           class="flex gap-1"
           :class="collapsed ? 'flex-col-reverse items-center' : 'items-center'"

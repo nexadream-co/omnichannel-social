@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 const { t } = useI18n()
 const toast = useToast()
+const { captcha, captchaReady, captchaHeaders, resetCaptcha } = useHumanCheck()
 const schema = z.object({
   name: z.string().trim().min(2, 'Nama minimal 2 karakter.'),
   email: z.email('Email tidak valid.'),
@@ -14,13 +15,14 @@ const sent = ref(false)
 async function onSubmit() {
   loading.value = true
   try {
-    await apiFetch('/api/contact', { method: 'POST', body: { ...state, phone: state.phone || undefined, subject: state.subject || undefined } })
+    await apiFetch('/api/contact', { method: 'POST', body: { ...state, phone: state.phone || undefined, subject: state.subject || undefined }, headers: captchaHeaders() })
     sent.value = true
     Object.assign(state, { name: '', email: '', phone: '', subject: '', message: '' })
   } catch (caught) {
     toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
   } finally {
     loading.value = false
+    resetCaptcha()
   }
 }
 </script>
@@ -107,9 +109,14 @@ async function onSubmit() {
       aria-hidden="true"
       class="absolute -left-[9999px] size-px opacity-0"
     >
+    <HumanCheck
+      v-model="captcha"
+      action="contact"
+    />
     <UButton
       type="submit"
       size="lg"
+      :disabled="!captchaReady"
       :loading="loading"
       :label="t('landing.form.send')"
       icon="i-lucide-send"

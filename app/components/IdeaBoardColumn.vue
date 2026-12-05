@@ -145,7 +145,7 @@ defineExpose({ items, total: list.total, removeById, insertAt, snapshot, restore
   <section
     :data-drop-stage="stage"
     :aria-label="t(`ideas.stage.${stage}`)"
-    class="flex flex-col min-w-0 rounded-[1.25rem] bg-(--app-tint) ring-2 ring-transparent motion-safe:transition-[background-color,box-shadow] duration-200 lg:h-[calc(100dvh-15rem)] lg:min-h-[26rem]"
+    class="flex flex-col min-w-0 rounded-[1rem] bg-(--app-tint) ring-2 ring-transparent motion-safe:transition-[background-color,box-shadow] duration-200 lg:h-[calc(100dvh-15rem)] lg:min-h-[26rem]"
     :class="[mine ? (mine.honest ? style.hover : CONFIRM_STYLE.hover) : '', flash ? 'animate-ring-pulse' : '']"
   >
     <header class="flex items-center gap-2 px-3.5 pt-3 pb-2.5">
@@ -178,7 +178,7 @@ defineExpose({ items, total: list.total, removeById, insertAt, snapshot, restore
           :maxlength="IDEA_TITLE_MAX"
           size="lg"
           class="w-full"
-          :ui="{ base: 'bg-default! shadow-(--app-shadow-card) rounded-xl ps-3', trailing: 'pe-1' }"
+          :ui="{ base: 'bg-default! shadow-(--app-shadow-card) rounded-[0.75rem] ps-3', trailing: 'pe-1' }"
         >
           <template #trailing>
             <UButton
@@ -236,7 +236,7 @@ defineExpose({ items, total: list.total, removeById, insertAt, snapshot, restore
         >
           <button
             type="button"
-            class="flex w-full items-start gap-2 rounded-xl bg-default/70 px-3 py-2 text-left text-sm text-default outline-none hover:bg-default hover:shadow-(--app-shadow-card) focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 motion-safe:transition-[background-color,box-shadow]"
+            class="flex w-full items-start gap-2 rounded-[0.75rem] bg-default/70 px-3 py-2 text-left text-sm text-default outline-none hover:bg-default hover:shadow-(--app-shadow-card) focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 motion-safe:transition-[background-color,box-shadow]"
             :disabled="capturing"
             @click="capture(starter)"
           >
@@ -258,7 +258,7 @@ defineExpose({ items, total: list.total, removeById, insertAt, snapshot, restore
       >
         <li
           aria-hidden="true"
-          class="absolute inset-x-0 top-0 rounded-lg border-2 border-dashed pointer-events-none ease-[cubic-bezier(0.34,1.3,0.64,1)] duration-200"
+          class="absolute inset-x-0 top-0 rounded-[0.75rem] border-2 border-dashed pointer-events-none ease-[cubic-bezier(0.34,1.3,0.64,1)] duration-200"
           :class="[lastSlot && !lastSlot.honest ? CONFIRM_STYLE.slot : style.slot, instant || suppressed ? 'transition-none' : 'motion-safe:transition-[transform,height,opacity]']"
           :style="{ transform: `translateY(${slotTop}px)`, height: mine ? `${mine.height}px` : '0px', opacity: mine ? 1 : 0 }"
         />

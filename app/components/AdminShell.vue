@@ -107,12 +107,13 @@ const { data: platformStatus } = useFetch<{ publishingPaused: boolean, autoReply
         >
           <UDashboardSidebarCollapse />
         </UTooltip>
-        <p
+        <NuxtLink
           v-if="!collapsed"
-          class="text-xs text-dimmed px-2"
+          to="/admin/changelog"
+          class="block text-xs text-dimmed px-2 hover:text-default"
         >
-          v{{ appVersion }}
-        </p>
+          v{{ appVersion }} · Changelog
+        </NuxtLink>
       </template>
     </UDashboardSidebar>
 

@@ -46,7 +46,7 @@ export const linkSchema = z.object({
 })
 
 /** Saved destinations are checked when saved, never at redirect time (docs/blueprint/14 §5). */
-async function assertDestinationAllowed(ctx: WorkspaceContext, url: string) {
+export async function assertDestinationAllowed(ctx: WorkspaceContext, url: string) {
   if (!(await getSettingBool('channels.links.freePlanAllowlistOnly', ctx.db))) return
   if (await can(ctx.workspaceId, 'anyDestination', ctx.db)) return
   const allowlist = await getSettingJson<string[]>('channels.links.affiliateAllowlist', [], ctx.db)
@@ -81,11 +81,16 @@ export function toLinkView(row: typeof links.$inferSelect, short: { slug: string
   }
 }
 
-/** POST /api/app/links: one paste → product link + short link (+ autofill job when details are missing). */
-export async function createLink(ctx: WorkspaceContext, input: z.infer<typeof linkSchema>) {
+/**
+ * POST /api/app/links: one paste → product link + short link (+ autofill job when details are missing).
+ * `bulk`: the CSV import, which has its own rate limit and checks each destination itself.
+ */
+export async function createLink(ctx: WorkspaceContext, input: z.infer<typeof linkSchema>, options: { bulk?: boolean } = {}) {
   assertAbility(ctx, 'links.manage')
-  await assertRateLimit('link:create', ctx.workspaceId, 120, 3_600_000, ctx.db)
-  await assertDestinationAllowed(ctx, input.destinationUrl)
+  if (!options.bulk) {
+    await assertRateLimit('link:create', ctx.workspaceId, 120, 3_600_000, ctx.db)
+    await assertDestinationAllowed(ctx, input.destinationUrl)
+  }
   const result = await ctx.db.transaction(async (tx) => {
     const [row] = await tx.insert(links).values({
       workspaceId: ctx.workspaceId, destinationUrl: input.destinationUrl, merchant: detectMerchant(input.destinationUrl),

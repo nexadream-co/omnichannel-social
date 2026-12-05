@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import type { WorkspaceContext } from '../../server/core/context'
 import { closeDb, getDb } from '../../server/core/db/client'
-import { newsItems } from '../../server/core/db/schema'
+import { jobs, newsItems } from '../../server/core/db/schema'
 import { syncContent } from '../../server/core/content-sync'
 import { listNews, newsRefreshJob, storeHeadlines } from '../../server/core/news/service'
 import { setNewsSource } from '../../server/core/services/news'
@@ -17,7 +17,7 @@ const headline = (id: string, rank: number, title = `Berita ${id}`): NewsHeadlin
 const job = { id: 'j', queue: 'news.refresh', payload: {}, workspaceId: null, attempts: 1, maxAttempts: 1, runAt: new Date() }
 
 beforeEach(async () => {
-  await truncate('news_items', 'app_settings')
+  await truncate('news_items', 'app_settings', 'jobs', 'rate_limit_buckets')
   invalidateSettingsCache()
   setNewsSource(undefined)
 })
@@ -54,6 +54,25 @@ describe('Lagi rame', () => {
     expect(week.items[0]!.title).toBe('Berita old')
     expect(week.items).toHaveLength(4)
     expect((await listNews(ws(), { region: 'world', range: 'today' }, now)).items.map(i => i.title)).toEqual(['Berita w'])
+  })
+
+  it('a stalled feed still shows its last headlines, and the visit asks for one fresh read', async () => {
+    const ctx = testContext()
+    const now = new Date()
+    const deferred: Promise<unknown>[] = []
+    await storeHeadlines(ctx, 'id', [headline('a', 1), headline('b', 2)], new Date(now.getTime() - 3 * 86_400_000))
+    const view = {
+      ...ws(),
+      defer: (work: Promise<unknown>) => {
+        deferred.push(work.catch(() => undefined))
+      }
+    }
+    const today = await listNews(view, { region: 'id', range: 'today' }, now)
+    expect(today.items.map(i => i.title)).toEqual(['Berita a', 'Berita b'])
+    expect(today.items.every(i => !i.hot)).toBe(true)
+    await listNews(view, { region: 'id', range: 'today' }, now) // a second visit doesn't queue another read
+    expect(await getDb().select().from(jobs)).toHaveLength(1)
+    await Promise.all(deferred)
   })
 
   it('the job reads both regions, survives one failing, and purges old stories', async () => {

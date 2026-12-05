@@ -34,7 +34,7 @@ const planTarget = (p: Plan) => localePath(!signedIn.value ? '/app/auth/register
         v-for="plan in plans"
         :key="plan.slug"
         v-reveal
-        class="landing-card relative rounded-[2rem] p-7 flex flex-col gap-5 sm:rounded-[2.5rem]"
+        class="landing-card relative rounded-[1.25rem] p-7 flex flex-col gap-5 sm:rounded-3xl"
         :class="plan.slug === featured ? 'order-first sm:order-none ring-2 ring-primary md:-translate-y-3' : ''"
       >
         <UBadge

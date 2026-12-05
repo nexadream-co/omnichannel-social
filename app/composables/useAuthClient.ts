@@ -59,8 +59,9 @@ export function useAuthClient<Profile extends { user: { id: string } }>(options:
     await pending.value
   }
 
-  async function signIn(input: { email: string, password: string }): Promise<AuthResult> {
-    const { error } = await betterAuthClient(options).signIn.email({ email: input.email.trim().toLowerCase(), password: input.password })
+  /** `headers` carries the human check answer (useHumanCheck). */
+  async function signIn(input: { email: string, password: string }, headers: Record<string, string> = {}): Promise<AuthResult> {
+    const { error } = await betterAuthClient(options).signIn.email({ email: input.email.trim().toLowerCase(), password: input.password, fetchOptions: { headers } })
     if (!error) await fetchProfile()
     return toResult(error)
   }
@@ -71,9 +72,9 @@ export function useAuthClient<Profile extends { user: { id: string } }>(options:
     if (redirect) await navigateTo(options.loginRoute)
   }
 
-  async function requestPasswordReset(email: string): Promise<AuthResult> {
+  async function requestPasswordReset(email: string, headers: Record<string, string> = {}): Promise<AuthResult> {
     const redirectTo = `${window.location.origin}${options.loginRoute.replace(/login$/, 'reset-password')}`
-    const { error } = await betterAuthClient(options).requestPasswordReset({ email: email.trim().toLowerCase(), redirectTo })
+    const { error } = await betterAuthClient(options).requestPasswordReset({ email: email.trim().toLowerCase(), redirectTo, fetchOptions: { headers } })
     return toResult(error)
   }
 

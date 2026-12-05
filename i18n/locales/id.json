@@ -69,7 +69,8 @@
     "needsReauth": "perlu dihubungkan ulang",
     "templates": "Template",
     "hubListShort": "Semua",
-    "hubMediaShort": "Media"
+    "hubMediaShort": "Media",
+    "version": "Socialz.id versi {version}"
   },
   "auth": {
     "email": "Email",
@@ -132,7 +133,8 @@
     "nameShort": "Nama minimal 2 karakter.",
     "passwordShort": "Kata sandi minimal 8 karakter.",
     "offline": "Kamu sedang offline. Cek koneksi lalu coba lagi.",
-    "reload": "Halaman ini perlu dimuat ulang. Muat ulang lalu coba lagi."
+    "reload": "Halaman ini perlu dimuat ulang. Muat ulang lalu coba lagi.",
+    "captcha": "Pemeriksaan keamanan gagal. Muat ulang halaman lalu coba lagi."
   },
   "home": {
     "greeting": "Halo, {name}!",
@@ -323,7 +325,17 @@
       "legal": "Legal",
       "follow": "Ikuti kami",
       "paymentPolicy": "Kebijakan pembayaran",
-      "help": "Bantuan"
+      "help": "Bantuan",
+      "features": "Fitur",
+      "helpCenter": "Pusat bantuan",
+      "company": "Perusahaan",
+      "about": "Tentang Nexadream",
+      "otherProducts": "Produk lain",
+      "blog": "Blog",
+      "careers": "Karier",
+      "by": "by",
+      "navLabel": "Menu bawah",
+      "theme": "Tampilan"
     },
     "notFound": "Halaman tidak ditemukan",
     "plan": {
@@ -1485,7 +1497,28 @@
     "emptyTitle": "Tempel link Shopee atau TikTok Shop pertamamu",
     "emptyBody": "Judul, foto dan harga terisi sendiri.",
     "unsavedHint": "Ada perubahan belum disimpan",
-    "insertEmptyTitle": "Belum ada produk"
+    "insertEmptyTitle": "Belum ada produk",
+    "csv": {
+      "menu": "Lainnya",
+      "importTitle": "Impor link produk dari CSV",
+      "importHint": "Tambah banyak produk sekaligus dari spreadsheet (Excel atau Google Sheets, simpan sebagai CSV).",
+      "export": "Ekspor ke CSV",
+      "importMenu": "Impor dari CSV",
+      "columns": "Satu produk per baris. Kolom yang dibaca: Link produk (wajib), Nama produk, Harga, Tag. Produk yang sudah ada dilewati. Maksimal 500 baris.",
+      "example": "Unduh contoh CSV",
+      "pick": "Pilih file CSV",
+      "pickHint": "Maksimal 1 MB",
+      "rows": "{n} baris produk",
+      "tooBig": "File terlalu besar. Maksimal 1 MB, bagi jadi beberapa file.",
+      "showInBio": "Tampilkan juga di Etalase",
+      "showInBioHint": "Kalau mati, produk hanya masuk ke Link Produk.",
+      "import": "Impor",
+      "done": "{created} produk ditambahkan · {duplicates} sudah ada · {skipped} dilewati",
+      "doneFill": "Foto dan harga yang kosong diisi otomatis dalam beberapa menit.",
+      "skippedTitle": "Baris yang dilewati",
+      "row": "Baris {n}",
+      "exported": "File CSV sedang diunduh."
+    }
   },
   "bio": {
     "title": "Etalase",
@@ -1844,7 +1877,10 @@
     "historyEmptyBody": "Pembayaranmu akan muncul di sini setelah kamu berlangganan.",
     "selectUsage": "{posts} postingan mendatang · {rules} aturan aktif",
     "selectLater": "Nanti saja",
-    "selectNow": "Pilih sekarang"
+    "selectNow": "Pilih sekarang",
+    "plansTitle": "Pilih paket",
+    "upgradePlan": "Upgrade paket",
+    "changePlan": "Ganti atau perpanjang paket"
   },
   "impersonation": {
     "banner": "Kamu sedang menyamar sebagai {name}. Semua tindakan tercatat.",
@@ -1873,7 +1909,8 @@
       "analyticsExport": "Unduh statistik (CSV)",
       "teamAccess": "Akses tim",
       "activityLog": "Log aktivitas",
-      "prioritySupport": "Dukungan prioritas"
+      "prioritySupport": "Dukungan prioritas",
+      "csvImportExport": "Impor & ekspor CSV"
     }
   },
   "help": {
@@ -2215,5 +2252,20 @@
     "emptyTitle": "Belum ada template",
     "blankHint": "Tulis bagian yang mau kamu ganti tiap posting di dalam kurung siku, misalnya [nama produk].",
     "fromTemplate": "Caption dari template \"{name}\". Ganti bagian yang dikurung sebelum dijadwalkan."
+  },
+  "humanCheck": {
+    "failed": "Pemeriksaan keamanan tidak bisa dimuat. Cek koneksi, lalu muat ulang halaman."
+  },
+  "railUpgrade": {
+    "trialEyebrow": "Uji coba {plan}",
+    "trialTitle": "Sisa {n} hari lagi",
+    "trialToday": "Berakhir hari ini",
+    "trialBody": "Pilih paket sekarang supaya jadwal dan Balas Otomatis tetap jalan setelah uji coba.",
+    "planEyebrow": "Paket {plan}",
+    "planTitle": "Buka semua fitur",
+    "planBody": "Batas lebih besar dan fitur yang masih terkunci. Tanpa tagihan otomatis.",
+    "graceEyebrow": "Pembayaran tertunda",
+    "graceTitle": "Paketmu hampir turun",
+    "graceBody": "Bayar sebelum {date} supaya fiturmu tetap jalan."
   }
 }

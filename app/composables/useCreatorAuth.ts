@@ -38,9 +38,9 @@ export function useCreatorAuth() {
     return role ? canWorkspaceRole(role, ability) : false
   }
 
-  async function signUp(input: { name: string, email: string, password: string, phone?: string, acceptTerms: boolean }) {
+  async function signUp(input: { name: string, email: string, password: string, phone?: string, acceptTerms: boolean }, headers: Record<string, string> = {}) {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    await apiFetch('/api/app/register', { method: 'POST', body: { ...input, timezone } })
+    await apiFetch('/api/app/register', { method: 'POST', body: { ...input, timezone }, headers })
     await base.fetchProfile()
   }
 
@@ -54,8 +54,8 @@ export function useCreatorAuth() {
     return { ok: !error, code: error?.code }
   }
 
-  async function resendVerification(email: string) {
-    const { error } = await base.client().sendVerificationEmail({ email, callbackURL: '/app' })
+  async function resendVerification(email: string, headers: Record<string, string> = {}) {
+    const { error } = await base.client().sendVerificationEmail({ email, callbackURL: '/app', fetchOptions: { headers } })
     return { ok: !error, code: error?.code }
   }
 

@@ -13,5 +13,11 @@ export default defineEventHandler(async (event) => {
   ]
   setResponseHeader(event, 'content-type', 'application/xml; charset=utf-8')
   setResponseHeader(event, 'cache-control', 'public, max-age=3600')
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map(u => `  <url><loc>${escape(site + u.path)}</loc>${u.updatedAt ? `<lastmod>${u.updatedAt.toISOString().slice(0, 10)}</lastmod>` : ''}<xhtml:link rel="alternate" hreflang="en" href="${escape(`${site}/en${u.path === '/' ? '' : u.path}`)}"/></url>`).join('\n')}\n</urlset>\n`
+  // Each page lists both language versions (and x-default = Bahasa), as Google asks for hreflang in sitemaps.
+  const alternates = (path: string) => {
+    const id = site + path
+    const en = `${site}/en${path === '/' ? '' : path}`
+    return `<xhtml:link rel="alternate" hreflang="id" href="${escape(id)}"/><xhtml:link rel="alternate" hreflang="en" href="${escape(en)}"/><xhtml:link rel="alternate" hreflang="x-default" href="${escape(id)}"/>`
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map(u => `  <url><loc>${escape(site + u.path)}</loc>${u.updatedAt ? `<lastmod>${u.updatedAt.toISOString().slice(0, 10)}</lastmod>` : ''}${alternates(u.path)}</url>`).join('\n')}\n</urlset>\n`
 })
