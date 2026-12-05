@@ -6,9 +6,11 @@ import type { MediaKind, Platform, PostFormat } from './types'
  */
 export function defaultFormat(platform: Platform, media: { kind: MediaKind }[]): PostFormat {
   const videos = media.filter(m => m.kind === 'video').length
-  if (!media.length) return platform === 'instagram' ? 'feed' : 'text'
+  // Video-only platforms default to their video format, so a missing video reads "add a video", not "wrong format".
+  if (!media.length) return platform === 'instagram' ? 'feed' : platform === 'tiktok' || platform === 'youtube' ? 'reel' : 'text'
+  if (platform === 'youtube') return 'reel'
   if (media.length > 1) return 'carousel'
-  if (videos === 1) return platform === 'threads' ? 'feed' : 'reel'
+  if (videos === 1) return platform === 'threads' || platform === 'x' ? 'feed' : 'reel'
   return 'feed'
 }
 

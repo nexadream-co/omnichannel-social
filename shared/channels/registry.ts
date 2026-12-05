@@ -1,20 +1,18 @@
 import { facebook } from './facebook'
 import { instagram } from './instagram'
 import { threads } from './threads'
+import { tiktok } from './tiktok'
 import type { ChannelCapabilities, Platform } from './types'
-
-const soon = (platform: Platform): ChannelCapabilities => ({
-  platform, formats: [], maxChars: 0, linkMode: 'plain', media: {}, requiresPublicMediaUrl: true,
-  asyncContainer: false, supportsFirstComment: false, supportsCommentAutomation: false, available: false
-})
+import { x } from './x'
+import { youtube } from './youtube'
 
 export const CHANNELS: Record<Platform, ChannelCapabilities> = {
   instagram,
   threads,
   facebook,
-  tiktok: soon('tiktok'),
-  youtube: soon('youtube'),
-  x: soon('x')
+  tiktok,
+  youtube,
+  x
 }
 
 export const AVAILABLE_PLATFORMS = (Object.keys(CHANNELS) as Platform[]).filter(p => CHANNELS[p].available)

@@ -1,6 +1,8 @@
+import type { TikTokOptions } from '#shared/channels/types'
+
 export const DRAFT_MAX_AGE_MS = 7 * 86_400_000
 
-export interface ComposeDraftOptions { captionOverride: string, format: string | null, firstComment: string, altText: string }
+export interface ComposeDraftOptions { captionOverride: string, format: string | null, firstComment: string, altText: string, tiktok?: TikTokOptions }
 
 export interface ComposeDraft {
   caption: string

@@ -1,5 +1,6 @@
 import { and, asc, count, eq, gte, min, sql } from 'drizzle-orm'
 import { CHANNELS, PLATFORM_META } from '../../../shared/channels/registry'
+import type { TargetOptions } from '../../../shared/channels/types'
 import type { AdapterError, ResolvedTarget } from '../channels/adapter'
 import { getAdapter } from '../channels/registry'
 import type { CoreContext } from '../context'
@@ -10,7 +11,7 @@ import type { ClaimedJob, JobHandler, JobResult } from '../jobs/types'
 import { notifyWorkspaceOwners } from '../notifications'
 import { getSettingBool } from '../settings'
 import { attributeCaption } from '../links/service'
-import { decryptAccount, markNeedsReauth } from '../social-accounts'
+import { decryptAccount, freshAccount, markNeedsReauth } from '../social-accounts'
 import { refreshPostStatus } from './status'
 
 type Target = typeof postTargets.$inferSelect
@@ -19,6 +20,9 @@ type Account = typeof socialAccounts.$inferSelect
 const KILL_SWITCH_DEFER_MS = 10 * 60_000
 const POLL_MAX_MS = 20 * 60_000
 const RECONCILE_ROUNDS = 3
+/** TikTok usually finishes a post within a minute; we check every 30 s, then every minute, for up to 30 minutes. */
+const CONFIRM_DELAY_MS = 30_000
+const CONFIRM_MAX_MS = 30 * 60_000
 let inlinePollDelays = [5_000, 10_000]
 
 /** Tests only: skip the real waits between inline container checks. */
@@ -116,7 +120,7 @@ async function resolveTarget(db: Database, target: Target): Promise<ResolvedTarg
   if (media.some(m => m.status !== 'ready' || !m.url)) return null
   // Vault short links become one attribution link per (target, product) right before publishing.
   const caption = await attributeCaption(db, target, target.captionOverride?.trim() ? target.captionOverride : post?.caption ?? '')
-  const options = target.options as { firstComment?: string, altText?: string }
+  const options = target.options as TargetOptions
   return {
     format: target.format,
     caption,
@@ -127,6 +131,19 @@ async function resolveTarget(db: Database, target: Target): Promise<ResolvedTarg
 
 function adapterCtx(ctx: CoreContext, account: Account) {
   return { account: decryptAccount(account), fetch, log: ctx.log }
+}
+
+/**
+ * Short-lived tokens (X: 2 hours, TikTok: a day) are renewed right before use, so a missed hourly refresh never fails
+ * a post. A refusal routes like any other adapter error (auth → reconnect).
+ */
+async function withFreshToken(ctx: CoreContext, job: ClaimedJob, target: Target, account: Account): Promise<{ account: Account } | { result: JobResult }> {
+  try {
+    return { account: await freshAccount(ctx.db as Database, account) }
+  } catch (raw) {
+    const error = getAdapter(account.platform)?.normalizeError(raw) ?? { kind: 'transient' as const, message: String(raw) }
+    return { result: await routeError(ctx, job, target, account, error, 'poll') }
+  }
 }
 
 /** Local rolling-24h count first; near the limit, ask the platform (ARCHITECTURE §8.3). */
@@ -155,6 +172,15 @@ async function publishStep(ctx: CoreContext, job: ClaimedJob, target: Target, ac
   const started = Date.now()
   try {
     const result = await adapter.publish(adapterCtx(ctx, account), resolved, containerIds)
+    if ('receipt' in result) {
+      // The platform took the post and finishes it in the background (TikTok): confirm it with the receipt.
+      // publish_unknown + step 'confirming' keeps every "never re-publish" guard in place meanwhile.
+      await setTarget(db, target.id, { status: 'publish_unknown', step: 'confirming', containerIds: [result.receipt], platformCaption: resolved.caption })
+      await recordAttempt(db, target, 'publish', 'accepted', started)
+      await enqueue(db, 'publish.reconcile', { targetId: target.id, workspaceId: target.workspaceId, version: job.payload.version, round: 1, confirmStartedAt: Date.now() }, { runAt: new Date(Date.now() + CONFIRM_DELAY_MS), singletonKey: `${target.id}:confirm:${target.attemptCount}:1` })
+      await refreshPostStatus(db, target.postId)
+      return
+    }
     await db.transaction(async (tx) => {
       // platformCaption = the caption as sent (short links swapped in): later edits on the platform are compared to it.
       await tx.update(postTargets).set({ status: 'published', step: 'done', externalId: result.externalId, permalink: result.permalink ?? null, platformCaption: resolved.caption, publishedAt: new Date(), lastErrorCode: null, lastErrorMsg: null, updatedAt: new Date() }).where(eq(postTargets.id, target.id))
@@ -223,12 +249,16 @@ export const publishTargetJob: JobHandler = async (job, ctx) => {
   if (!claimed) return
   if (claimed.kind === 'early') return { deferUntil: claimed.at }
   if (claimed.kind === 'done') return refreshPostStatus(db, claimed.postId)
-  const { target, account } = claimed.live
+  const { target } = claimed.live
   await refreshPostStatus(db, target.postId)
   if (claimed.kind === 'resume') {
     await enqueue(db, 'publish.poll', { targetId: target.id, workspaceId: target.workspaceId, version: job.payload.version, startedAt: Date.now(), round: 1 }, { singletonKey: `${target.id}:poll:${target.attemptCount}:resume` })
     return
   }
+
+  const fresh = await withFreshToken(ctx, job, target, claimed.live.account)
+  if ('result' in fresh) return fresh.result
+  const account = fresh.account
 
   const deferral = await quotaDeferral(ctx, account)
   if (deferral) {
@@ -275,13 +305,16 @@ export const publishPollJob: JobHandler = async (job, ctx) => {
   const db = ctx.db as Database
   const live = await loadLive(db, job, ['processing', 'publishing'])
   if (!live) return
-  const { target, account } = live
+  const { target } = live
   if (target.status === 'publishing') {
-    // An earlier run of this poll died inside media_publish: reconcile, never re-publish.
+    // An earlier run of this poll died inside media_publish: reconcile, never re-publish (the receipt, if any, was not saved).
     await setTarget(db, target.id, { status: 'publish_unknown' })
     await enqueue(db, 'publish.reconcile', { targetId: target.id, workspaceId: target.workspaceId, version: job.payload.version, round: 1 }, { singletonKey: `${target.id}:reconcile:recover:${target.attemptCount}` })
     return refreshPostStatus(db, target.postId)
   }
+  const fresh = await withFreshToken(ctx, job, target, live.account)
+  if ('result' in fresh) return fresh.result
+  const account = fresh.account
   const adapter = getAdapter(account.platform)!
   const resolved = await resolveTarget(db, target)
   if (!resolved) return fail(ctx, target, account, 'media_not_ready')
@@ -293,13 +326,66 @@ export const publishPollJob: JobHandler = async (job, ctx) => {
   await enqueue(db, 'publish.poll', { ...job.payload, round }, { runAt: new Date(Date.now() + (round < 4 ? 30_000 : 60_000)), singletonKey: `${target.id}:poll:${target.attemptCount}:${round}` })
 }
 
+/**
+ * The platform accepted the post with a receipt (TikTok's publish_id): ask until it says done or failed. A failure
+ * means nothing went out, so it routes like any other error; still unknown after 30 minutes → reconcile by caption.
+ */
+async function confirmPublish(ctx: CoreContext, job: ClaimedJob, target: Target, account: Account, receipt: string): Promise<JobResult> {
+  const db = ctx.db as Database
+  const adapter = getAdapter(account.platform)!
+  const started = Date.now()
+  let outcome: Awaited<ReturnType<NonNullable<typeof adapter.finishPublish>>>
+  try {
+    outcome = await adapter.finishPublish!(adapterCtx(ctx, account), receipt)
+  } catch (raw) {
+    const error = adapter.normalizeError(raw)
+    if (error.kind === 'auth') return routeError(ctx, job, target, account, error, 'poll')
+    throw raw // a hiccup asking: the runner retries this check
+  }
+  if (outcome === 'pending') {
+    const startedAt = Number(job.payload.confirmStartedAt ?? started)
+    const round = Number(job.payload.round ?? 1) + 1
+    if (Date.now() - startedAt > CONFIRM_MAX_MS) {
+      // Still not done: look for the post itself before giving up (never re-publish).
+      await setTarget(db, target.id, { step: null })
+      await enqueue(db, 'publish.reconcile', { targetId: target.id, workspaceId: target.workspaceId, version: job.payload.version, round: 1 }, { singletonKey: `${target.id}:reconcile:after-confirm:${target.attemptCount}` })
+      return
+    }
+    await enqueue(db, 'publish.reconcile', { ...job.payload, round, confirmStartedAt: startedAt }, { runAt: new Date(Date.now() + (round < 4 ? CONFIRM_DELAY_MS : 60_000)), singletonKey: `${target.id}:confirm:${target.attemptCount}:${round}` })
+    return
+  }
+  if ('kind' in outcome) {
+    await recordAttempt(db, target, 'confirm', 'error', started, outcome)
+    await setTarget(db, target.id, { step: null, containerIds: [] })
+    if (outcome.kind === 'transient') return fail(ctx, target, account, 'transient', outcome.message)
+    if (outcome.kind === 'quota' || outcome.kind === 'rate_limit') {
+      // This job is a reconcile, which a deferred quota_deferred target would no longer match: start a fresh publish.target.
+      const until = outcome.retryAfter ?? new Date(Date.now() + 3_600_000)
+      await setTarget(db, target.id, { status: 'quota_deferred', lastErrorCode: outcome.kind })
+      await enqueue(db, 'publish.target', { targetId: target.id, workspaceId: target.workspaceId, version: job.payload.version }, { runAt: until, singletonKey: `${target.id}:after-confirm:${target.attemptCount}` })
+      return refreshPostStatus(db, target.postId)
+    }
+    return routeError(ctx, job, { ...target, step: null }, account, outcome, 'prepare')
+  }
+  await db.transaction(async (tx) => {
+    await tx.update(postTargets).set({ status: 'published', step: 'done', externalId: outcome.externalId, permalink: outcome.permalink ?? null, publishedAt: new Date(), lastErrorCode: null, lastErrorMsg: null, updatedAt: new Date() }).where(eq(postTargets.id, target.id))
+    await tx.insert(platformPublishLedger).values({ workspaceId: target.workspaceId, socialAccountId: account.id })
+  })
+  await recordAttempt(db, target, 'confirm', 'published', started)
+  await refreshPostStatus(db, target.postId)
+}
+
 /** publish.reconcile: find the post by caption (or time, for caption-less Stories). Never a blind re-publish. */
 export const publishReconcileJob: JobHandler = async (job, ctx) => {
   const db = ctx.db as Database
   const live = await loadLive(db, job, ['publish_unknown'])
   if (!live) return
-  const { target, account } = live
+  const { target } = live
+  const fresh = await withFreshToken(ctx, job, target, live.account)
+  if ('result' in fresh) return fresh.result
+  const account = fresh.account
   const adapter = getAdapter(account.platform)!
+  if (target.step === 'confirming' && target.containerIds[0] && adapter.finishPublish) return confirmPublish(ctx, job, target, account, target.containerIds[0])
   const resolved = await resolveTarget(db, target)
   const since = new Date((target.scheduledAt ?? target.updatedAt).getTime() - 10 * 60_000)
   const started = Date.now()

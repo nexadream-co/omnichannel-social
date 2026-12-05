@@ -3,9 +3,8 @@ import { PLATFORM_META } from '../../../../shared/channels/registry'
 import { getAdapter } from '../../channels/registry'
 import type { Database } from '../../db/client'
 import { socialAccounts } from '../../db/schema'
-import { encrypt } from '../../crypto'
 import { notifyWorkspaceOwners } from '../../notifications'
-import { accountsExpiringWithin, decryptAccount, markNeedsReauth } from '../../social-accounts'
+import { accountsExpiringWithin, markNeedsReauth, refreshAccountToken } from '../../social-accounts'
 import { todayKey } from '../../timezone'
 import { enqueue } from '../enqueue'
 import type { JobHandler } from '../types'
@@ -27,15 +26,8 @@ export const tokenRefreshOne: JobHandler = async (job, ctx) => {
   const adapter = getAdapter(row.platform)
   if (!adapter?.oauth.refresh) return // e.g. Facebook Page tokens don't expire
   try {
-    const account = decryptAccount(row)
-    const next = await adapter.oauth.refresh({ accessToken: account.accessToken, refreshToken: account.refreshToken, tokenExpiresAt: row.tokenExpiresAt }, fetch)
-    const aad = `${row.id}|${row.platform}`
-    await db.update(socialAccounts).set({
-      accessTokenEnc: encrypt(next.accessToken, aad),
-      refreshTokenEnc: next.refreshToken ? encrypt(next.refreshToken, aad) : row.refreshTokenEnc,
-      tokenExpiresAt: next.tokenExpiresAt,
-      updatedAt: new Date()
-    }).where(eq(socialAccounts.id, row.id))
+    // Under a row lock: a publish run may be renewing the same single-use refresh token right now.
+    await refreshAccountToken(db, row.id, { force: true })
   } catch (error) {
     const detail = adapter.normalizeError(error)
     if (detail.kind !== 'auth' && detail.kind !== 'validation' && detail.kind !== 'permanent') throw error // transient: retry with backoff

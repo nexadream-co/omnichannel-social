@@ -1,4 +1,4 @@
-import { disconnectSocialAccount } from '../../../../core/social-accounts'
+import { disconnectSocialAccount } from '../../../../../core/social-accounts'
 
 export default defineEventHandler(async (event) => {
   const ctx = await requireWorkspaceContext(event)

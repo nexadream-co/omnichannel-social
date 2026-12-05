@@ -748,7 +748,10 @@
     "hint": {
       "instagram": "Akun Bisnis atau Kreator. Postingan, Reels, Story, dan Balas Otomatis.",
       "threads": "Postingan teks, foto dan video. Link bisa diklik.",
-      "facebook": "Halaman Facebook yang kamu kelola. Link bisa diklik."
+      "facebook": "Halaman Facebook yang kamu kelola. Link bisa diklik.",
+      "tiktok": "Video dan foto slide langsung ke profil TikTok-mu. Link di caption tidak bisa diklik.",
+      "youtube": "Video vertikal sampai 3 menit jadi Shorts di channel-mu.",
+      "x": "Postingan teks, foto dan video. Link bisa diklik."
     },
     "help": "Akun Instagram harus Bisnis atau Kreator.",
     "helpLink": "Cara ubah →",
@@ -773,7 +776,7 @@
       "cancelled": "Menghubungkan akun dibatalkan. Coba lagi kapan saja.",
       "state": "Sesi menghubungkan akun sudah berakhir. Coba lagi.",
       "personal_account": "Akun Instagram pribadi belum bisa dipakai. Ubah ke akun Kreator atau Bisnis (gratis, 1 menit), lalu hubungkan lagi.",
-      "no_accounts": "Tidak ada akun yang bisa dihubungkan. Untuk Facebook, pastikan kamu admin sebuah Halaman.",
+      "no_accounts": "Tidak ada akun yang bisa dihubungkan. Untuk Facebook, pastikan kamu admin sebuah Halaman. Untuk YouTube, buat channel dulu.",
       "exchange": "Platform sedang tidak bisa dihubungi. Coba lagi sebentar lagi.",
       "email_not_verified": "Verifikasi email kamu dulu untuk menghubungkan akun media sosial.",
       "limit_reached": "Batas akun di paketmu sudah tercapai. Upgrade untuk menambah akun.",
@@ -856,6 +859,19 @@
     },
     "facebook": {
       "unavailable": "Facebook belum tersedia."
+    },
+    "tiktok": {
+      "linkNotClickable": "Link di caption TikTok tidak bisa diklik. Taruh di Etalase dan tulis \"link di bio\".",
+      "unavailable": "TikTok belum tersedia.",
+      "privacyRequired": "Pilih siapa yang bisa lihat postingan TikTok-mu.",
+      "discloseChoice": "Konten promosi TikTok: pilih \"Brand sendiri\", \"Konten bermerek\", atau keduanya.",
+      "brandedNotPrivate": "Konten bermerek di TikTok tidak bisa diatur \"Hanya saya\". Pilih siapa yang bisa lihat."
+    },
+    "youtube": {
+      "unavailable": "YouTube belum tersedia."
+    },
+    "x": {
+      "unavailable": "X belum tersedia."
     }
   },
   "composer": {
@@ -934,6 +950,37 @@
       "countdownDays": "Terbit dalam {d} hari {h} jam",
       "calendar": "Lihat di Kalender",
       "again": "Jadwalkan lagi"
+    },
+    "tiktok": {
+      "title": "Pengaturan TikTok",
+      "postingAs": "Posting sebagai {name}",
+      "privacy": "Siapa yang bisa lihat?",
+      "privacyPlaceholder": "Pilih…",
+      "privacyOption": {
+        "PUBLIC_TO_EVERYONE": "Semua orang",
+        "MUTUAL_FOLLOW_FRIENDS": "Teman (saling mengikuti)",
+        "FOLLOWER_OF_CREATOR": "Pengikut",
+        "SELF_ONLY": "Hanya saya"
+      },
+      "privateBranded": "Konten bermerek tidak bisa \"Hanya saya\"",
+      "allowComments": "Izinkan komentar",
+      "allowDuet": "Izinkan Duet",
+      "allowStitch": "Izinkan Stitch",
+      "offByCreator": "Dimatikan di pengaturan TikTok-mu",
+      "disclose": "Konten promosi",
+      "discloseHint": "Nyalakan kalau postingan ini mempromosikan brand, produk atau jasa demi imbalan.",
+      "yourBrand": "Brand sendiri",
+      "yourBrandHint": "Kamu mempromosikan bisnismu sendiri. Label \"Konten promosi\".",
+      "brandedContent": "Konten bermerek",
+      "brandedContentHint": "Kamu dibayar atau diberi imbalan oleh brand lain. Label \"Kerja sama berbayar\".",
+      "consent": "Dengan memposting, kamu menyetujui {music} TikTok.",
+      "consentBranded": "Dengan memposting, kamu menyetujui {policy} dan {music} TikTok.",
+      "music": "Konfirmasi Penggunaan Musik",
+      "policy": "Kebijakan Konten Bermerek",
+      "tooLong": "Akun TikTok ini bisa memposting video maksimal {max} detik.",
+      "processing": "Setelah terbit, TikTok butuh beberapa menit sampai postingan muncul di profilmu.",
+      "loadFailed": "Pengaturan TikTok belum bisa dimuat.",
+      "retry": "Coba lagi"
     }
   },
   "mediaEditor": {
@@ -2215,5 +2262,15 @@
     "emptyTitle": "Belum ada template",
     "blankHint": "Tulis bagian yang mau kamu ganti tiap posting di dalam kurung siku, misalnya [nama produk].",
     "fromTemplate": "Caption dari template \"{name}\". Ganti bagian yang dikurung sebelum dijadwalkan."
+  },
+  "formatOn": {
+    "tiktok": {
+      "reel": "Video",
+      "feed": "Foto",
+      "carousel": "Foto slide"
+    },
+    "youtube": {
+      "reel": "Shorts"
+    }
   }
 }

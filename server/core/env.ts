@@ -46,6 +46,13 @@ const schema = z.object({
   THREADS_APP_ID: z.string().default(''),
   THREADS_APP_SECRET: z.string().default(''),
   META_WEBHOOK_VERIFY_TOKEN: z.string().default(''),
+  TIKTOK_CLIENT_KEY: z.string().default(''),
+  TIKTOK_CLIENT_SECRET: z.string().default(''),
+  X_CLIENT_ID: z.string().default(''),
+  X_CLIENT_SECRET: z.string().default(''),
+  /** A Google OAuth client of its own: the YouTube scopes need Google's verification, sign-in with Google doesn't. */
+  YOUTUBE_CLIENT_ID: z.string().default(''),
+  YOUTUBE_CLIENT_SECRET: z.string().default(''),
 
   /** Fallback SMTP server when the back-office SMTP host is empty (docs/blueprint/11 §4). */
   SMTP_HOST: z.string().default(''),

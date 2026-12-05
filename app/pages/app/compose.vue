@@ -2,8 +2,8 @@
 import { refDebounced } from '@vueuse/core'
 import { defaultFormat } from '#shared/channels/formats'
 import { CHANNELS, PLATFORM_META } from '#shared/channels/registry'
-import type { Issue, MediaMeta, Platform, PostFormat } from '#shared/channels/types'
-import { countChars, validateTarget } from '#shared/channels/validate'
+import type { Issue, MediaMeta, Platform, PostFormat, TikTokOptions } from '#shared/channels/types'
+import { countCaption, validateTarget } from '#shared/channels/validate'
 import type { Aspect } from '#shared/media/edit-spec'
 import { suggestAspect } from '#shared/media/presets'
 import type { MediaView } from '#shared/media/types'
@@ -16,7 +16,7 @@ import { newAccountIds, rememberComposeReturn, takeComposeReturn } from '~/utils
 import type { LinkRow } from '~/pages/app/links/index.vue'
 
 interface Account { id: string, platform: Platform, username: string | null, avatarUrl: string | null, status: string }
-interface TargetOptions { captionOverride: string, format: PostFormat | null, firstComment: string, altText: string }
+interface TargetOptions { captionOverride: string, format: PostFormat | null, firstComment: string, altText: string, tiktok: TikTokOptions }
 
 definePageMeta({ layout: 'creator' })
 const { t, locale } = useI18n()
@@ -28,6 +28,7 @@ const entitlements = useEntitlements()
 const { spark } = useCelebrate()
 const moments = useMoments()
 const productLinks = useAddProductLink()
+const formatLabel = useFormatLabel()
 
 const editId = typeof route.query.post === 'string' ? route.query.post : null
 const duplicateId = typeof route.query.duplicate === 'string' ? route.query.duplicate : null
@@ -81,8 +82,10 @@ function applyThreadsVersion(text: string) {
   for (const account of selectedAccounts.value.filter(a => a.platform === 'threads')) ensureOptions(account.id).captionOverride = text
 }
 
+const emptyOptions = (): TargetOptions => ({ captionOverride: '', format: null, firstComment: '', altText: '', tiktok: {} })
+
 function ensureOptions(id: string) {
-  options[id] ??= { captionOverride: '', format: null, firstComment: '', altText: '' }
+  options[id] ??= emptyOptions()
   return options[id]!
 }
 
@@ -125,7 +128,7 @@ async function restoreDraft() {
   const ids = draft.selected.filter(id => activeAccounts.value.some(a => a.id === id))
   if (ids.length) selected.value = ids
   for (const [id, saved] of Object.entries(draft.options)) {
-    if (accounts.value.some(a => a.id === id)) Object.assign(ensureOptions(id), saved)
+    if (accounts.value.some(a => a.id === id)) Object.assign(ensureOptions(id), { ...saved, tiktok: saved.tiktok ?? {} })
   }
   if (draft.slot.date && new Date(toZonedIso(draft.slot.date, draft.slot.time, tz.value)).getTime() > Date.now()) slot.value = { ...draft.slot }
   media.value = await readyMedia(draft.mediaIds)
@@ -153,12 +156,12 @@ onMounted(async () => {
   selected.value = activeAccounts.value.map(a => a.id) // smart default: post everywhere
   const sourceId = editId ?? duplicateId
   if (sourceId) {
-    const post = await apiFetch<{ caption: string, scheduledAt: string | null, pillar: ContentPillar | null, media: { id: string, kind: 'image' | 'video', url: string | null, status: UploadItem['status'], width: number | null, height: number | null, durationMs: number | null }[], targets: { socialAccountId: string, format: PostFormat, captionOverride: string | null, options: { firstComment?: string, altText?: string } }[] }>(`/api/app/posts/${sourceId}`)
+    const post = await apiFetch<{ caption: string, scheduledAt: string | null, pillar: ContentPillar | null, media: { id: string, kind: 'image' | 'video', url: string | null, status: UploadItem['status'], width: number | null, height: number | null, durationMs: number | null }[], targets: { socialAccountId: string, format: PostFormat, captionOverride: string | null, options: { firstComment?: string, altText?: string, tiktok?: TikTokOptions } }[] }>(`/api/app/posts/${sourceId}`)
     caption.value = post.caption
     pillar.value = post.pillar ?? 'none'
     media.value = post.media.map(m => ({ key: m.id, mediaId: m.id, previewUrl: m.url, kind: m.kind, mime: m.kind === 'video' ? 'video/mp4' : 'image/jpeg', bytes: 0, status: m.status, progress: 100, error: null, width: m.width, height: m.height, durationMs: m.durationMs }))
     selected.value = post.targets.map(t => t.socialAccountId).filter(id => activeAccounts.value.some(a => a.id === id))
-    for (const target of post.targets) Object.assign(ensureOptions(target.socialAccountId), { captionOverride: target.captionOverride ?? '', format: target.format, firstComment: target.options.firstComment ?? '', altText: target.options.altText ?? '' })
+    for (const target of post.targets) Object.assign(ensureOptions(target.socialAccountId), { captionOverride: target.captionOverride ?? '', format: target.format, firstComment: target.options.firstComment ?? '', altText: target.options.altText ?? '', tiktok: target.options.tiktok ?? {} })
     if (editId && post.scheduledAt && new Date(post.scheduledAt) > new Date()) slot.value = zonedParts(new Date(post.scheduledAt), tz.value)
   } else if (ideaId) {
     // The idea's line opens the caption, its products follow as short links; the note stays a reminder above.
@@ -201,6 +204,11 @@ const selectedAccounts = computed(() => accounts.value.filter(a => selected.valu
 const mediaMetas = computed<MediaMeta[]>(() => media.value.map(m => ({ kind: m.kind, mime: m.mime, bytes: m.bytes, width: m.width, height: m.height, durationMs: m.durationMs })))
 const mediaBusy = computed(() => media.value.some(m => m.status === 'uploading' || m.status === 'processing'))
 const mediaFailed = computed(() => media.value.some(m => m.status === 'failed'))
+const tiktokAccounts = computed(() => selectedAccounts.value.filter(a => a.platform === 'tiktok'))
+const videoSeconds = computed(() => {
+  const video = media.value.find(m => m.kind === 'video')
+  return video?.durationMs ? video.durationMs / 1000 : null
+})
 
 function formatFor(account: Account): PostFormat {
   return ensureOptions(account.id).format ?? defaultFormat(account.platform, mediaMetas.value)
@@ -212,7 +220,7 @@ function captionFor(account: Account) {
 const previewEntries = computed(() => selectedAccounts.value.map(account => ({ platform: account.platform, username: account.username, avatarUrl: account.avatarUrl, format: formatFor(account), caption: captionFor(account) })))
 
 /** The same rules the server applies (shared/channels/validate.ts), shown as friendly hints before submit. */
-const issues = computed(() => selectedAccounts.value.flatMap(account => validateTarget(CHANNELS[account.platform], { format: formatFor(account), caption: captionFor(account), firstComment: ensureOptions(account.id).firstComment }, mediaMetas.value)
+const issues = computed(() => selectedAccounts.value.flatMap(account => validateTarget(CHANNELS[account.platform], { format: formatFor(account), caption: captionFor(account), firstComment: ensureOptions(account.id).firstComment, tiktok: ensureOptions(account.id).tiktok }, mediaMetas.value)
   .map(issue => ({ ...issue, account }))))
 const blocking = computed(() => issues.value.some(i => i.level === 'error'))
 // Friendly hints (warnings) show while typing; errors only after the first attempt, so a newcomer
@@ -226,7 +234,7 @@ function issueText(issue: Issue) {
   return t(issue.code, {
     ...params,
     ...(params.platform ? { platform: PLATFORM_META[params.platform as Platform].name } : {}),
-    ...(params.format ? { format: t(`format.${params.format}`) } : {}),
+    ...(params.format ? { format: formatLabel(params.platform as Platform, params.format as PostFormat) } : {}),
     ...(params.media ? { media: t(`channel.media.${params.media}`, count) } : {}),
     ...(params.kind ? { kind: t(`channel.kind.${params.kind}`) } : {})
   })
@@ -312,7 +320,7 @@ async function saveAsIdea() {
   }
 }
 
-const counters = computed(() => [...new Set(selectedAccounts.value.map(a => a.platform))].map(platform => ({ platform, count: countChars(caption.value), max: CHANNELS[platform].maxChars })))
+const counters = computed(() => [...new Set(selectedAccounts.value.map(a => a.platform))].map(platform => ({ platform, count: countCaption(CHANNELS[platform], caption.value), max: CHANNELS[platform].maxChars })))
 const counterTone = (c: { count: number, max: number }) => c.count > c.max ? 'text-error' : c.count >= c.max * 0.9 ? 'text-warning' : 'text-muted'
 
 // Caption starters: dropped in at the cursor (or at the end when the box is not focused).
@@ -339,7 +347,7 @@ const remaining = computed(() => entitlements.isUnlimited('scheduledPostsPerMont
 const whenLabel = computed(() => slotLabel(slot.value, tz.value, t, locale.value))
 
 function formatOptions(account: Account) {
-  return CHANNELS[account.platform].formats.map(value => ({ value, label: t(`format.${value}`) }))
+  return CHANNELS[account.platform].formats.map(value => ({ value, label: formatLabel(account.platform, value) }))
 }
 
 function toggle(id: string) {
@@ -358,7 +366,7 @@ const success = reactive({ open: false, scheduledAt: '', caption: '', imageUrl: 
 function resetComposer() {
   caption.value = ''
   media.value = []
-  for (const key of Object.keys(options)) options[key] = { captionOverride: '', format: null, firstComment: '', altText: '' }
+  for (const key of Object.keys(options)) options[key] = emptyOptions()
   pillar.value = 'none'
   slot.value = suggestedSlot(tz.value)
   selected.value = activeAccounts.value.map(a => a.id)
@@ -403,7 +411,8 @@ async function submit(mode: 'schedule' | 'now' | 'draft', { leaving = false } = 
         format: ensureOptions(account.id).format ?? undefined,
         captionOverride: ensureOptions(account.id).captionOverride || null,
         firstComment: ensureOptions(account.id).firstComment || undefined,
-        altText: ensureOptions(account.id).altText || undefined
+        altText: ensureOptions(account.id).altText || undefined,
+        tiktok: account.platform === 'tiktok' ? ensureOptions(account.id).tiktok : undefined
       })),
       mode,
       scheduledAt: mode === 'now' ? undefined : scheduledAt,
@@ -676,6 +685,18 @@ function warn(key: string) {
           card
           paste
           :title="t('composer.media')"
+        />
+
+        <!-- TikTok asks every post for these choices, so they sit in plain sight, not under Opsi lanjutan. -->
+        <ComposerTikTok
+          v-for="account in tiktokAccounts"
+          :key="`tiktok-${account.id}`"
+          v-model="ensureOptions(account.id).tiktok"
+          :account-id="account.id"
+          :username="account.username"
+          :has-video="media.some(m => m.kind === 'video')"
+          :video-seconds="videoSeconds"
+          :attempted="attempted"
         />
 
         <ul
