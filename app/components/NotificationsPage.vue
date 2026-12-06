@@ -69,7 +69,7 @@ function markAll() {
       />
     </div>
     <UCard
-      v-if="list.status.value === 'loading' && !list.items.value.length"
+      v-if="list.status.value !== 'success' && list.status.value !== 'error' && !list.items.value.length"
       :ui="{ body: 'p-0 sm:p-0' }"
     >
       <div class="p-6 space-y-3">

@@ -25,7 +25,8 @@ const list = useServerList<IdeaDetail>('/api/app/planner/ideas', { filters, limi
 onMounted(list.refresh)
 
 const items = list.items
-const loadingFirst = computed(() => list.status.value === 'loading' && !items.value.length)
+// 'idle' too: before the first request starts, the column would otherwise flash its empty state.
+const loadingFirst = computed(() => (list.status.value === 'idle' || list.status.value === 'loading') && !items.value.length)
 const canLoadMore = computed(() => list.total.value > items.value.length && list.limit.value < 100)
 function loadMore() {
   list.limit.value = Math.min(100, list.limit.value + 20)

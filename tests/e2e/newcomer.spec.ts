@@ -41,7 +41,8 @@ test.describe.serial('newcomer path', () => {
     await page.goto('/app/compose')
     await page.getByPlaceholder(/Tulis caption/).fill(`Postingan pertama E2E ${stamp}`)
     await page.getByRole('button', { name: 'Jadwalkan', exact: true }).click()
-    await expect(page.getByText('Postingan dijadwalkan.').first()).toBeVisible()
+    // The first scheduled post is a moment: "Siap tayang!" and a sheet that says what happens next.
+    await expect(page.getByText('Siap tayang!').first()).toBeVisible()
     expect(Date.now() - started).toBeLessThan(5 * 60_000)
 
     await page.goto('/app/posts')
@@ -62,7 +63,8 @@ test.describe.serial('newcomer path', () => {
     await expect(page.getByText('Nama tersedia')).toBeVisible()
     await page.getByRole('button', { name: 'Buat Etalase' }).click()
     await page.getByRole('button', { name: 'Terbitkan' }).click()
-    await expect(page.getByText('Etalase sudah terbit.').first()).toBeVisible()
+    // Publishing is a moment: a sheet with the link to copy and where to paste it.
+    await expect(page.getByRole('dialog', { name: 'Etalasemu sudah online!' })).toBeVisible()
 
     const response = await page.goto(`/bio/${handle}`)
     expect(response?.status()).toBe(200)

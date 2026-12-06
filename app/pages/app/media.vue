@@ -268,7 +268,7 @@ async function makeIdeas() {
       mode="out-in"
     >
       <div
-        v-if="list.status.value === 'loading' && !list.items.value.length"
+        v-if="list.status.value !== 'success' && list.status.value !== 'error' && !list.items.value.length"
         key="loading"
         class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2"
       >

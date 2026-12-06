@@ -36,13 +36,17 @@ test('Galeri Media: upload a photo, crop it to 4:5 with text, keep the original'
   await signIn(page, '/app/auth/login', DEMO_EMAIL, DEMO_PASSWORD)
   await page.goto('/app/media')
   await expect(page.getByRole('heading', { name: 'Galeri Media' })).toBeVisible()
-  const before = await page.locator('.aspect-square').count()
+  // Count only once the gallery has loaded: its loading skeletons are squares too.
+  const tiles = page.locator('.aspect-square:not(.animate-pulse)')
+  await expect(page.getByText('Galeri masih kosong').or(tiles.first())).toBeVisible()
+  const before = await tiles.count()
 
   await page.locator('input[type=file]').setInputFiles(await landscapeJpeg(page))
-  await expect(page.locator('.aspect-square')).toHaveCount(before + 1, { timeout: 60_000 })
+  await expect(tiles).toHaveCount(before + 1, { timeout: 60_000 })
 
-  await page.getByRole('button', { name: 'Lainnya' }).first().click()
-  await page.getByRole('menuitem', { name: 'Edit' }).click()
+  // On a phone, tapping a photo opens its actions sheet ("Mau diapakan?"); the newest upload is first.
+  await tiles.first().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Edit', exact: true }).click()
   await expect(page.getByText('Edit foto').first()).toBeVisible()
   await page.getByRole('button', { name: 'Feed 4:5' }).click()
   await page.getByRole('button', { name: 'Teks' }).click()
@@ -51,6 +55,6 @@ test('Galeri Media: upload a photo, crop it to 4:5 with text, keep the original'
   await page.getByRole('button', { name: 'Simpan' }).click()
 
   await expect(page.getByText('Hasil edit disimpan sebagai salinan baru.').first()).toBeVisible({ timeout: 60_000 })
-  await expect(page.locator('.aspect-square')).toHaveCount(before + 2)
+  await expect(tiles).toHaveCount(before + 2)
   await expect(page.getByText('Diedit').first()).toBeVisible()
 })

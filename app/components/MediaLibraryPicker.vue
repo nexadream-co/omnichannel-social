@@ -45,7 +45,7 @@ function confirm() {
         class="mb-3"
       />
       <div
-        v-if="list.status.value === 'loading' && !list.items.value.length"
+        v-if="list.status.value !== 'success' && list.status.value !== 'error' && !list.items.value.length"
         class="grid grid-cols-3 sm:grid-cols-4 gap-2"
       >
         <USkeleton

@@ -236,7 +236,7 @@ function menu(post: PostRow) {
     </div>
 
     <div
-      v-if="list.status.value === 'loading' && !list.items.value.length"
+      v-if="list.status.value !== 'success' && list.status.value !== 'error' && !list.items.value.length"
       class="space-y-3"
     >
       <USkeleton

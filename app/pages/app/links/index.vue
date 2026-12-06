@@ -275,7 +275,7 @@ const searching = computed(() => Boolean(list.search.value.trim()) || showArchiv
     </div>
 
     <div
-      v-if="list.status.value === 'loading' && !list.items.value.length"
+      v-if="list.status.value !== 'success' && list.status.value !== 'error' && !list.items.value.length"
       class="grid gap-2 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3"
     >
       <USkeleton

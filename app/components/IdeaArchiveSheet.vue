@@ -21,7 +21,7 @@ watch(open, (value) => {
   >
     <template #body>
       <div
-        v-if="list.status.value === 'loading' && !list.items.value.length"
+        v-if="list.status.value !== 'success' && list.status.value !== 'error' && !list.items.value.length"
         class="space-y-2"
       >
         <USkeleton
