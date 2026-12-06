@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, isNull, lte, ne, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { recordAudit } from '../audit'
 import { assertPermission, type StaffContext } from '../context'
@@ -10,6 +10,7 @@ import { notifyWorkspaceOwners } from '../notifications'
 import { billingDailyJob, renewalRemindersJob } from '../billing-jobs'
 import { createImpersonationSession } from '../services/auth'
 import { simulatorAllowed } from '../services/payments/simulator'
+import { recordAccountEvents } from '../social-account-events'
 import { enforceWorkspaceLimits, transitionSubscription } from '../subscriptions'
 
 const meta = (page: number, limit: number, total: number) => ({ page, limit, total, pageCount: Math.max(1, Math.ceil(total / limit)) })
@@ -176,7 +177,10 @@ export async function deleteWorkspace(ctx: StaffContext, id: string) {
   await notifyWorkspaceOwners(ctx, id, { templateKey: 'workspace_deleted', dedupeKey: `workspace_deleted:${id}`, variables: { workspaceName: ws.name, appName: 'Socialz.id' } })
   await ctx.db.transaction(async (tx) => {
     await tx.update(workspaces).set({ status: 'deleted', deletedAt: new Date(), updatedAt: new Date() }).where(eq(workspaces.id, id))
-    await tx.update(socialAccounts).set({ status: 'revoked', accessTokenEnc: null, refreshTokenEnc: null, updatedAt: new Date() }).where(eq(socialAccounts.workspaceId, id))
+    const closed = await tx.update(socialAccounts).set({ status: 'revoked', accessTokenEnc: null, refreshTokenEnc: null, updatedAt: new Date() })
+      .where(and(eq(socialAccounts.workspaceId, id), ne(socialAccounts.status, 'revoked')))
+      .returning({ id: socialAccounts.id, platform: socialAccounts.platform, username: socialAccounts.username })
+    await recordAccountEvents(tx, closed.map(a => ({ workspaceId: id, socialAccountId: a.id, platform: a.platform, username: a.username, kind: 'workspace_deleted', actor: 'staff' })))
     await tx.update(jobs).set({ status: 'cancelled', finishedAt: new Date() }).where(and(eq(jobs.workspaceId, id), inArray(jobs.status, ['queued'])))
     await tx.update(bioPages).set({ published: false }).where(eq(bioPages.workspaceId, id))
   })

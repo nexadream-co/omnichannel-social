@@ -97,7 +97,7 @@ export const dmSendJob: JobHandler = async (job, ctx) => {
     const error = adapter.normalizeError(raw)
     ctx.log.warn('dm.send_failed', { dmEventId: event.id, kind: error.kind, code: error.code })
     if (error.kind === 'auth') {
-      await markNeedsReauth(db, account.id)
+      await markNeedsReauth(db, account.id, 'auto_reply')
       await settle(db, event.id, 'failed', 'auth')
       return
     }

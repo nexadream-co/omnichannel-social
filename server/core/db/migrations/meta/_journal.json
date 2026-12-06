@@ -190,6 +190,13 @@
       "when": 1796466006187,
       "tag": "0026_linkedin_platform",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796533256640,
+      "tag": "0027_social_account_events",
+      "breakpoints": true
     }
   ]
 }

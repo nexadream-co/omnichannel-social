@@ -1,15 +1,16 @@
 import { createHmac } from 'node:crypto'
-import { and, eq, or, sql } from 'drizzle-orm'
+import { and, eq, inArray, ne, or, sql } from 'drizzle-orm'
 import { recordAudit } from './audit'
 import type { CoreContext } from './context'
 import type { Database } from './db/client'
-import { dataDeletionRequests, dmEvents, socialAccounts } from './db/schema'
+import { dataDeletionRequests, dmEvents, socialAccountEvents, socialAccounts } from './db/schema'
 import { env } from './env'
 import { randomToken, safeEqual } from './crypto'
 import { appError } from './errors'
 import { enqueue } from './jobs/enqueue'
 import { kick } from './jobs/runner'
 import type { JobHandler } from './jobs/types'
+import { recordAccountEvents } from './social-account-events'
 
 type MetaPlatform = 'facebook' | 'instagram' | 'threads'
 
@@ -69,8 +70,9 @@ export async function handleDeauthorize(ctx: CoreContext & { db: Database }, sig
   if (!parsed) throw appError(400, 'Permintaan tidak valid.', 'VALIDATION_FAILED')
   const revoked = await ctx.db.update(socialAccounts)
     .set({ status: 'revoked', accessTokenEnc: null, refreshTokenEnc: null, updatedAt: new Date() })
-    .where(accountsOf(parsed.platform, parsed.userId))
-    .returning({ id: socialAccounts.id, workspaceId: socialAccounts.workspaceId })
+    .where(and(accountsOf(parsed.platform, parsed.userId), ne(socialAccounts.status, 'revoked')))
+    .returning({ id: socialAccounts.id, workspaceId: socialAccounts.workspaceId, platform: socialAccounts.platform, username: socialAccounts.username })
+  await recordAccountEvents(ctx.db, revoked.map(a => ({ workspaceId: a.workspaceId, socialAccountId: a.id, platform: a.platform, username: a.username, kind: 'revoked_by_platform', actor: 'platform', reason: 'deauthorize' })))
   for (const account of revoked) {
     await recordAudit(ctx, { audience: 'creator', action: 'meta.deauthorize', workspaceId: account.workspaceId, targetType: 'social_account', targetId: account.id, metadata: { platform: parsed.platform } })
   }
@@ -85,11 +87,18 @@ export const dataDeletionJob: JobHandler = async (job, ctx) => {
   if (!request || request.status === 'completed') return
   if (request.platform !== 'facebook' && request.platform !== 'instagram' && request.platform !== 'threads') return
   await db.transaction(async (tx) => {
+    const previous = await tx.select({ id: socialAccounts.id, status: socialAccounts.status }).from(socialAccounts).where(accountsOf(request.platform as MetaPlatform, request.platformUserId))
     const accounts = await tx.update(socialAccounts)
       .set({ status: 'revoked', accessTokenEnc: null, refreshTokenEnc: null, username: null, avatarUrl: null, meta: {}, updatedAt: new Date() })
       .where(accountsOf(request.platform as MetaPlatform, request.platformUserId))
-      .returning({ id: socialAccounts.id })
+      .returning({ id: socialAccounts.id, workspaceId: socialAccounts.workspaceId, platform: socialAccounts.platform })
     for (const account of accounts) await tx.delete(dmEvents).where(eq(dmEvents.socialAccountId, account.id))
+    if (accounts.length) {
+      // The person's name goes from the connection history too; the events themselves stay, without it.
+      await tx.update(socialAccountEvents).set({ username: null }).where(inArray(socialAccountEvents.socialAccountId, accounts.map(a => a.id)))
+      const wasLive = new Set(previous.filter(p => p.status !== 'revoked').map(p => p.id))
+      await recordAccountEvents(tx, accounts.filter(a => wasLive.has(a.id)).map(a => ({ workspaceId: a.workspaceId, socialAccountId: a.id, platform: a.platform, kind: 'revoked_by_platform', actor: 'platform', reason: 'data_deletion' })))
+    }
     await tx.update(dataDeletionRequests).set({ status: 'completed', updatedAt: new Date() }).where(eq(dataDeletionRequests.id, requestId))
   })
 }

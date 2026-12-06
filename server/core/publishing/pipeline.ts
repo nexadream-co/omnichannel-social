@@ -87,7 +87,7 @@ async function routeError(ctx: CoreContext, job: ClaimedJob, target: Target, acc
   const db = ctx.db as Database
   switch (error.kind) {
     case 'auth':
-      await markNeedsReauth(db, account.id)
+      await markNeedsReauth(db, account.id, 'publish')
       await setTarget(db, target.id, { status: 'needs_reauth', lastErrorCode: 'auth', step: null, containerIds: [] })
       await refreshPostStatus(db, target.postId)
       await notifyWorkspaceOwners(ctx, target.workspaceId, {

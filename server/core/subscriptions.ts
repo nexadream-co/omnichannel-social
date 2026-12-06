@@ -11,6 +11,7 @@ import { appError } from './errors'
 import { notifyWorkspaceOwners } from './notifications'
 import { getSetting, getSettingNumber } from './settings'
 import { getActiveGateway, getPaymentDriver } from './services/payments'
+import { recordAccountEvent, recordAccountEvents } from './social-account-events'
 
 export type SubscriptionStatus = typeof subscriptions.$inferSelect['status']
 export type SubscriptionRow = typeof subscriptions.$inferSelect
@@ -148,12 +149,13 @@ export async function enforceWorkspaceLimits(ctx: Pick<CoreContext, 'db' | 'log'
   const pausedNames: string[] = []
   await ctx.db.transaction(async (tx) => {
     if (limits.socialAccounts !== -1) {
-      const live = await tx.select({ id: socialAccounts.id, username: socialAccounts.username, platform: socialAccounts.platform }).from(socialAccounts)
+      const live = await tx.select({ id: socialAccounts.id, username: socialAccounts.username, platform: socialAccounts.platform, workspaceId: socialAccounts.workspaceId }).from(socialAccounts)
         .where(and(eq(socialAccounts.workspaceId, workspaceId), inArray(socialAccounts.status, ['active', 'needs_reauth']))).orderBy(asc(socialAccounts.createdAt))
       disabledNames.push(...live.slice(limits.socialAccounts).map(a => a.username ?? a.platform))
       const excess = live.slice(limits.socialAccounts).map(a => a.id)
       if (excess.length) {
         await tx.update(socialAccounts).set({ status: 'disabled', updatedAt: new Date() }).where(inArray(socialAccounts.id, excess))
+        await recordAccountEvents(tx, live.slice(limits.socialAccounts).map(a => ({ workspaceId: a.workspaceId, socialAccountId: a.id, platform: a.platform, username: a.username, kind: 'disabled_by_plan', actor: 'system', reason: 'downgrade' })))
         result.accountsDisabled = excess.length
         // Scheduled posts on disabled accounts go back to drafts; their queued jobs are cancelled.
         const targets = await tx.update(postTargets).set({ status: 'draft', updatedAt: new Date() })
@@ -227,7 +229,12 @@ export async function selectActiveAccounts(ctx: WorkspaceContext, socialAccountI
       const chosen = ids.includes(account.id)
       const tokenOk = !account.tokenExpiresAt || account.tokenExpiresAt > new Date()
       const status = chosen ? (account.status === 'disabled' ? (tokenOk ? 'active' : 'needs_reauth') : account.status) : 'disabled'
-      if (status !== account.status) await tx.update(socialAccounts).set({ status, updatedAt: new Date() }).where(eq(socialAccounts.id, account.id))
+      if (status === account.status) continue
+      await tx.update(socialAccounts).set({ status, updatedAt: new Date() }).where(eq(socialAccounts.id, account.id))
+      await recordAccountEvent(tx, {
+        workspaceId: account.workspaceId, socialAccountId: account.id, platform: account.platform, username: account.username,
+        kind: status === 'disabled' ? 'disabled_by_plan' : 'reactivated', actor: ctx.impersonatorId ? 'staff' : 'creator', reason: 'owner_choice'
+      })
     }
     await tx.update(workspaces).set({ downgradeResolvedAt: new Date() }).where(eq(workspaces.id, ctx.workspaceId))
   })

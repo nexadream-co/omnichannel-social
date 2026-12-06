@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { bigint, foreignKey, type AnyPgColumn, index, integer, jsonb, pgEnum, pgTable, primaryKey, smallint, text, unique, uniqueIndex } from 'drizzle-orm/pg-core'
+import { CONNECTION_EVENT_ACTORS, CONNECTION_EVENT_KINDS } from '../../../../shared/channels/connection-events'
 import type { EditSpec } from '../../../../shared/media/edit-spec'
 import { contentPillar, createdAt, id, tstz, updatedAt } from './_shared'
 import { users } from './creators'
@@ -7,6 +8,8 @@ import { workspaces } from './tenancy'
 
 export const platform = pgEnum('platform', ['instagram', 'threads', 'facebook', 'tiktok', 'youtube', 'x', 'linkedin'])
 export const socialAccountStatus = pgEnum('social_account_status', ['active', 'needs_reauth', 'revoked', 'disabled'])
+export const socialAccountEventKind = pgEnum('social_account_event_kind', CONNECTION_EVENT_KINDS)
+export const socialAccountEventActor = pgEnum('social_account_event_actor', CONNECTION_EVENT_ACTORS)
 export const mediaKind = pgEnum('media_kind', ['image', 'video'])
 export const mediaStatus = pgEnum('media_status', ['uploading', 'processing', 'ready', 'failed'])
 export const postStatus = pgEnum('post_status', ['draft', 'scheduled', 'publishing', 'published', 'partial', 'failed', 'cancelled'])
@@ -37,6 +40,29 @@ export const socialAccounts = pgTable('social_accounts', {
   uniqueIndex('social_accounts_platform_external_live_idx').on(t.platform, t.externalId).where(sql`${t.status} <> 'revoked'`),
   index('social_accounts_token_expiry_active_idx').on(t.tokenExpiresAt).where(sql`${t.status} = 'active'`),
   index().on(t.workspaceId)
+])
+
+/**
+ * Connection history, one row per change (connect, failed connect, reconnect needed, disconnect, plan pause...).
+ * `socialAccountId` is null for a failed connect (no account yet). `username` is a snapshot, purged with the account on a
+ * Meta data deletion request. Read by /admin/social-connections; never holds tokens.
+ */
+export const socialAccountEvents = pgTable('social_account_events', {
+  id: id(),
+  workspaceId: text().notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  socialAccountId: text(),
+  platform: platform().notNull(),
+  kind: socialAccountEventKind().notNull(),
+  actor: socialAccountEventActor().notNull(),
+  reason: text(),
+  username: text(),
+  createdAt: createdAt()
+}, t => [
+  foreignKey({ columns: [t.workspaceId, t.socialAccountId], foreignColumns: [socialAccounts.workspaceId, socialAccounts.id] }).onDelete('cascade'),
+  index().on(t.createdAt),
+  index().on(t.workspaceId, t.createdAt),
+  index().on(t.socialAccountId, t.createdAt),
+  index().on(t.platform, t.kind, t.createdAt)
 ])
 
 export const mediaAssets = pgTable('media_assets', {

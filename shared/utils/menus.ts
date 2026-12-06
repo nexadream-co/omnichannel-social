@@ -24,6 +24,7 @@ export const MENU_TREE: MenuNode[] = [
   { slug: 'operations', label: 'Operasional', children: [
     { slug: 'publish-failures', label: 'Postingan gagal', path: '/admin/publish-failures', icon: 'i-lucide-triangle-alert', permissionKey: 'publishing.read' },
     { slug: 'social-accounts', label: 'Kesehatan akun sosial', path: '/admin/social-accounts', icon: 'i-lucide-heart-pulse', permissionKey: 'channels.read' },
+    { slug: 'social-connections', label: 'Pelacakan koneksi', path: '/admin/social-connections', icon: 'i-lucide-cable', permissionKey: 'channels.read' },
     { slug: 'links', label: 'Moderasi link & Etalase', path: '/admin/links', icon: 'i-lucide-shield-alert', permissionKey: 'links.read' },
     { slug: 'meta-webhooks', label: 'Meta webhook', path: '/admin/meta-webhooks', icon: 'i-lucide-radio', permissionKey: 'channels.read' }
   ] },

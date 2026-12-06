@@ -27,6 +27,7 @@ This file lets a new Claude session (or another account) continue exactly where 
 | Rencana konten (planner, phase 1): Bank Ide, ideas on the Kalender (week view), Momen belanja + "Siapkan konten", weekly target, Jenis konten, idea → composer, `/admin/moments` | 2026-10-23 | `ARCHITECTURE` §8.8 |
 | Rencana konten phase 2: bell reminders (`planner.weekly`, `planner.reminders`), Galeri "Jadikan ide", "Jadikan ide lagi", Beranda "Minggu ini", "Pasang Balas Otomatis" after scheduling | 2026-10-24 | best time, product suggestions and content mix still open |
 | TikTok, YouTube (Shorts + regular videos), X and LinkedIn adapters + TikTok composer card + on-demand token refresh | 2026-12-05 | `PLATFORM-CONSTRAINTS` TikTok / YouTube / X / LinkedIn sections |
+| Back-office connection tracking: `social_account_events` history + `/admin/social-connections` (per-platform state, success rate, failure / drop-off reasons, event log) | 2026-12-06 | written at every account status change; see `CHANGELOG.md` |
 
 **Checks:** `npm run lint`, `npm run typecheck`, `npm test` (≈221 unit + integration tests on real Postgres) and `npm run test:e2e` (5 specs, phone viewport) pass. `NITRO_PRESET=node-server` build smoke-tested; app and media Docker images built and smoke-tested.
 

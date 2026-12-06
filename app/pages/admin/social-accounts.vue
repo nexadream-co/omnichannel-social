@@ -151,15 +151,25 @@ const columns: TableColumn<Row>[] = [
           <span class="text-xs text-muted whitespace-nowrap">{{ row.original.lastPublishedAt ? formatDateTime(row.original.lastPublishedAt) : '—' }}</span>
         </template>
         <template #actions-cell="{ row }">
-          <UButton
-            v-if="canWrite && row.original.status !== 'disabled'"
-            size="xs"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-refresh-cw"
-            label="Perbarui token"
-            @click="refresh(row.original)"
-          />
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-history"
+              label="Riwayat"
+              :to="{ path: '/admin/social-connections', query: { account: row.original.id } }"
+            />
+            <UButton
+              v-if="canWrite && row.original.status !== 'disabled'"
+              size="xs"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-refresh-cw"
+              label="Perbarui token"
+              @click="refresh(row.original)"
+            />
+          </div>
         </template>
       </AdminTable>
     </UCard>

@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto'
 import { and, count, eq, gt, inArray, lt, ne, notInArray, sql } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 import { PLATFORM_META } from '../../shared/channels/registry'
+import type { ConnectionEventReason } from '../../shared/channels/connection-events'
 import type { Platform } from '../../shared/channels/types'
 import { recordAudit } from './audit'
 import type { ConnectedAccount, DecryptedSocialAccount, OAuthOptions } from './channels/adapter'
@@ -16,6 +17,7 @@ import { env } from './env'
 import { appError } from './errors'
 import { consumeRateLimit } from './rate-limit'
 import { getSettingBool } from './settings'
+import { connectFailureReason, recordAccountEvent } from './social-account-events'
 
 export const OAUTH_STATE_COOKIE = 'socialz_oauth'
 const SESSION_TTL_MS = 15 * 60_000
@@ -115,6 +117,7 @@ export async function connectAccounts(ctx: WorkspaceContext, platform: Platform,
       await ctx.db.insert(socialAccounts).values({ id, workspaceId: ctx.workspaceId, platform, externalId: account.externalId, ...values })
     }
     connected.push(id)
+    await recordAccountEvent(ctx.db, { workspaceId: ctx.workspaceId, socialAccountId: id, platform, kind: existing ? 'reconnected' : 'connected', actor: 'creator', username: account.username })
     await recordAudit(ctx, { audience: 'creator', action: 'social_account.connect', workspaceId: ctx.workspaceId, targetType: 'social_account', targetId: id, metadata: { userId: ctx.userId, platform, username: account.username, reconnect: Boolean(existing) } })
   }
   await invalidateEntitlements(ctx.workspaceId, ctx.db)
@@ -123,9 +126,24 @@ export async function connectAccounts(ctx: WorkspaceContext, platform: Platform,
 
 export type CallbackResult = { kind: 'connected', count: number } | { kind: 'pick', sessionId: string }
 
+/** Logs a failed connect for /admin/social-connections, then lets the error continue to the creator. */
+async function trackingConnectFailure<T>(ctx: WorkspaceContext, platform: Platform, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (error) {
+    await recordAccountEvent(ctx.db, { workspaceId: ctx.workspaceId, platform, kind: 'connect_failed', actor: 'creator', reason: connectFailureReason(error) })
+      .catch(failure => ctx.log.error('channels.connect_failure_not_tracked', { error: failure }))
+    throw error
+  }
+}
+
 /** The OAuth callback: verify state, exchange the code, then connect directly or hand over to the picker. */
 export async function handleConnectCallback(ctx: WorkspaceContext, platform: Platform, input: { code?: string, state?: string, error?: string }, cookie: string | undefined, fetchImpl: typeof fetch = fetch): Promise<CallbackResult> {
   assertAbility(ctx, 'accounts.manage')
+  return trackingConnectFailure(ctx, platform, () => connectCallback(ctx, platform, input, cookie, fetchImpl))
+}
+
+async function connectCallback(ctx: WorkspaceContext, platform: Platform, input: { code?: string, state?: string, error?: string }, cookie: string | undefined, fetchImpl: typeof fetch): Promise<CallbackResult> {
   if (input.error) throw appError(400, 'Menghubungkan akun dibatalkan.', 'VALIDATION_FAILED', { reason: 'cancelled' })
   if (!input.code || !input.state || cookie !== `${platform}.${input.state}`) {
     throw appError(400, 'Sesi menghubungkan akun sudah berakhir. Coba lagi.', 'VALIDATION_FAILED', { reason: 'state' })
@@ -186,7 +204,7 @@ export async function completeConnectSession(ctx: WorkspaceContext, sessionId: s
   const { row, accounts } = await loadSession(ctx, sessionId)
   const chosen = accounts.filter(a => externalIds.includes(a.externalId))
   if (!chosen.length) throw appError(400, 'Pilih minimal satu akun.', 'VALIDATION_FAILED', { field: 'externalIds' })
-  const result = await connectAccounts(ctx, row.platform, chosen)
+  const result = await trackingConnectFailure(ctx, row.platform, () => connectAccounts(ctx, row.platform, chosen))
   await ctx.db.delete(channelConnectSessions).where(eq(channelConnectSessions.id, sessionId))
   return { connected: result.connected.length }
 }
@@ -223,6 +241,7 @@ export async function disconnectSocialAccount(ctx: WorkspaceContext, id: string)
       .returning({ jobId: postTargets.jobId })
     const jobIds = paused.map(p => p.jobId).filter((j): j is string => Boolean(j))
     if (jobIds.length) await tx.update(jobs).set({ status: 'cancelled', finishedAt: new Date() }).where(and(inArray(jobs.id, jobIds), eq(jobs.status, 'queued')))
+    await recordAccountEvent(tx, { workspaceId: ctx.workspaceId, socialAccountId: id, platform: row.platform, kind: 'disconnected', actor: ctx.impersonatorId ? 'staff' : 'creator', username: row.username })
   })
   await recordAudit(ctx, { audience: 'creator', action: 'social_account.disconnect', workspaceId: ctx.workspaceId, targetType: 'social_account', targetId: id, metadata: { userId: ctx.userId, platform: row.platform } })
   await invalidateEntitlements(ctx.workspaceId, ctx.db)
@@ -276,9 +295,11 @@ export async function freshAccount(db: Database, row: typeof socialAccounts.$inf
   return (await refreshAccountToken(db, row.id)) ?? row
 }
 
-/** Marks an account needs_reauth and pauses its targets; the caller notifies (deduped per day). */
-export async function markNeedsReauth(db: Executor, accountId: string) {
-  await db.update(socialAccounts).set({ status: 'needs_reauth', updatedAt: new Date() }).where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.status, 'active')))
+/** Marks an account needs_reauth and pauses its targets; the caller notifies (deduped per day). Logged once per change. */
+export async function markNeedsReauth(db: Executor, accountId: string, reason: ConnectionEventReason) {
+  const [changed] = await db.update(socialAccounts).set({ status: 'needs_reauth', updatedAt: new Date() }).where(and(eq(socialAccounts.id, accountId), eq(socialAccounts.status, 'active')))
+    .returning({ workspaceId: socialAccounts.workspaceId, platform: socialAccounts.platform, username: socialAccounts.username })
+  if (changed) await recordAccountEvent(db, { ...changed, socialAccountId: accountId, kind: 'needs_reauth', actor: 'system', reason })
   await db.update(postTargets).set({ status: 'needs_reauth', updatedAt: new Date() })
     .where(and(eq(postTargets.socialAccountId, accountId), inArray(postTargets.status, ['scheduled', 'retrying', 'quota_deferred'])))
 }
@@ -308,7 +329,7 @@ export async function tiktokCreatorInfo(ctx: WorkspaceContext, accountId: string
     const detail = adapter.normalizeError(error)
     ctx.log.warn('channels.tiktok_creator_info_failed', { socialAccountId: row.id, kind: detail.kind, code: detail.code })
     if (detail.kind === 'auth') {
-      await markNeedsReauth(ctx.db, row.id)
+      await markNeedsReauth(ctx.db, row.id, 'creator_info')
       throw appError(409, 'Akun TikTok ini perlu dihubungkan ulang dulu.', 'ACCOUNT_REAUTH_REQUIRED', { socialAccountId: row.id })
     }
     if (detail.kind === 'quota') throw appError(429, 'Akun TikTok ini sudah mencapai batas posting hari ini. Jadwalkan untuk besok.', 'RATE_LIMITED')

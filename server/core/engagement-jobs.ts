@@ -100,7 +100,7 @@ async function syncAccountTargets(ctx: Ctx, account: Account, targets: SyncTarge
   } catch (raw) {
     summary.failed++
     const error = adapter.normalizeError(raw)
-    if (error.kind === 'auth') await markNeedsReauth(ctx.db, account.id)
+    if (error.kind === 'auth') await markNeedsReauth(ctx.db, account.id, 'engagement')
     ctx.log.warn('insights.account_failed', { socialAccountId: account.id, kind: error.kind, code: error.code })
   }
 }

@@ -31,7 +31,7 @@ export const tokenRefreshOne: JobHandler = async (job, ctx) => {
   } catch (error) {
     const detail = adapter.normalizeError(error)
     if (detail.kind !== 'auth' && detail.kind !== 'validation' && detail.kind !== 'permanent') throw error // transient: retry with backoff
-    await markNeedsReauth(db, row.id)
+    await markNeedsReauth(db, row.id, 'token_refresh')
     await notifyWorkspaceOwners(ctx, row.workspaceId, {
       templateKey: 'account_reconnect_needed',
       // At most once per account per day, even if several jobs fail (docs/blueprint/11 §2).
