@@ -66,6 +66,12 @@ jobs:
       mailpit:
         image: axllent/mailpit:v1.27
         ports: ['8025:8025', '1025:1025']
+      # S3-compatible stand-in for R2, as in docker/compose.dev.yml: Galeri Media uploads go straight to storage.
+      s3:
+        image: adobe/s3mock:4.7.0
+        env:
+          COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: socialz-media
+        ports: ['9090:9090']
     env:
       DATABASE_URL: postgresql://socialz:socialz@localhost:5432/socialz
       DATABASE_URL_DIRECT: postgresql://socialz:socialz@localhost:5432/socialz
@@ -76,6 +82,11 @@ jobs:
       SETTINGS_SECRET: ci-settings-secret
       CRON_SECRET: ci-cron
       INTERNAL_SIGNING_SECRET: ci-internal
+      R2_ACCESS_KEY_ID: dev
+      R2_SECRET_ACCESS_KEY: dev
+      R2_BUCKET: socialz-media
+      R2_ENDPOINT: http://localhost:9090
+      NUXT_PUBLIC_MEDIA_URL: http://localhost:9090/socialz-media
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

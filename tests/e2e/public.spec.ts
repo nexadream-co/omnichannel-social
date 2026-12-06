@@ -8,13 +8,13 @@ test('landing: sections, pricing toggle and the contact form', async ({ page }) 
   // The page is server-rendered: the toggle only responds once hydrated, so retry the click until it does.
   await expect(async () => {
     await page.getByRole('tab', { name: /Tahunan/ }).click()
-    await expect(page.locator('#harga').getByText('/tahun').first()).toBeVisible({ timeout: 1_000 })
+    await expect(page.locator('#harga').getByText(/Dibayar tahunan/).first()).toBeVisible({ timeout: 1_000 })
   }).toPass({ timeout: 15_000 })
 
   await page.locator('#kontak').scrollIntoViewIfNeeded()
-  await page.getByLabel('Nama').fill('Pengunjung E2E')
-  await page.getByLabel('Email').fill('pengunjung@socialz.test')
-  await page.getByLabel('Pesan').fill('Halo, saya ingin bertanya tentang paket tahunan.')
+  await page.locator('#kontak').getByLabel('Nama').fill('Pengunjung E2E')
+  await page.locator('#kontak').getByLabel('Email').fill('pengunjung@socialz.test')
+  await page.locator('#kontak').getByLabel('Pesan').fill('Halo, saya ingin bertanya tentang paket tahunan.')
   await page.getByRole('button', { name: 'Kirim pesan' }).click()
   await expect(page.getByText('Pesan terkirim').first()).toBeVisible()
 })

@@ -19,7 +19,7 @@ export async function latestEmailText(to: string, subjectIncludes: string): Prom
 export async function signIn(page: Page, path: '/app/auth/login' | '/admin/auth/login', email: string, password: string) {
   await page.goto(path)
   await page.getByLabel(/email/i).fill(email)
-  await page.getByLabel(/kata sandi/i).fill(password)
+  await page.getByRole('textbox', { name: /kata sandi/i }).fill(password)
   await page.locator('button[type=submit]').click()
   await page.waitForURL(url => !url.pathname.includes('/auth/'))
   await expect(page.locator('body')).not.toContainText('Ada yang tidak beres')

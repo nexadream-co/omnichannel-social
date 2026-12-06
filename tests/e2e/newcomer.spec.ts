@@ -20,7 +20,7 @@ test.describe.serial('newcomer path', () => {
     await page.goto('/app/auth/register')
     await page.getByLabel('Nama', { exact: true }).fill('Kreator E2E')
     await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Kata sandi').fill('rahasia123')
+    await page.getByRole('textbox', { name: 'Kata sandi', exact: true }).fill('rahasia123')
     await page.getByRole('checkbox').check()
     await page.getByRole('button', { name: 'Buat akun' }).click()
     await page.waitForURL(url => !url.pathname.endsWith('/register'))
