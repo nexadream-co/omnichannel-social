@@ -137,7 +137,7 @@ useDragSource(el, {
         :src="cover"
         kind="media"
         :alt="idea.title"
-        class="absolute inset-0"
+        class="size-full"
       />
       <span
         v-if="isVideo"

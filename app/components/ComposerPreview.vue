@@ -116,11 +116,12 @@ const slide = ref(0)
           }"
           @select="(index: number) => slide = index"
         >
-          <!-- SmartImage's root is `relative` with size containment, so it gets its size from the slide. -->
+          <!-- SmartImage's root is `relative` with size containment, so it must be sized by the slide (size-full);
+               `absolute inset-0` would lose to its own `relative` and collapse it to zero height. -->
           <SmartImage
             :src="item.previewUrl ?? item.posterUrl"
             kind="media"
-            class="absolute inset-0"
+            class="size-full"
           />
           <UIcon
             v-if="item.kind === 'video'"
