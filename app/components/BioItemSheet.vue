@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Merchant } from '#shared/utils/links'
 
-export interface BioItemPatch { badge: string | null, categoryId: string | null, pinned: boolean, visible: boolean }
+export interface BioItemPatch { title?: string | null, badge: string | null, categoryId: string | null, pinned: boolean, visible: boolean }
 
 /**
  * Edit one Etalase product: photo, label, category, pin and hide. Opens on tap from the editor list. The photo
@@ -18,10 +18,12 @@ const { t } = useI18n()
 const toast = useToast()
 const productPhoto = useProductPhoto()
 
-const form = reactive<BioItemPatch>({ badge: null, categoryId: null, pinned: false, visible: true })
+const form = reactive<BioItemPatch & { title: string }>({ title: '', badge: null, categoryId: null, pinned: false, visible: true })
 watch(() => [props.item, open.value] as const, ([item, isOpen]) => {
-  if (item && isOpen) Object.assign(form, { badge: item.badge, categoryId: item.categoryId, pinned: item.pinned, visible: item.visible })
+  if (item && isOpen) Object.assign(form, { title: item.title ?? '', badge: item.badge, categoryId: item.categoryId, pinned: item.pinned, visible: item.visible })
 }, { immediate: true })
+// A product with no name is kept off the public Etalase, so the name field leads and gets the focus.
+const untitled = computed(() => !props.item?.title)
 
 const categoryOptions = computed(() => [{ label: t('bio.noCategory'), value: 'none' }, ...props.categories.map(c => ({ label: c.name, value: c.id }))])
 
@@ -41,7 +43,10 @@ async function pickPhoto(file: File) {
 }
 
 function submit() {
-  emit('save', { ...form, badge: form.badge?.trim() || null })
+  const { title, ...rest } = form
+  const name = title.trim()
+  // Only a changed name is sent: it becomes this Etalase item's own name and stops following the product's.
+  emit('save', { ...rest, badge: form.badge?.trim() || null, ...(name !== (props.item?.title ?? '') && { title: name || null }) })
 }
 </script>
 
@@ -72,6 +77,20 @@ function submit() {
             {{ item.imageUrl ? t('links.changePhoto') : t('links.previewNoPhoto') }}
           </p>
         </div>
+        <UFormField
+          :label="t('bio.itemName')"
+          :help="untitled ? t('bio.untitledHint') : undefined"
+        >
+          <UInput
+            v-model="form.title"
+            :maxlength="120"
+            :placeholder="t('bio.itemNamePlaceholder')"
+            :autofocus="untitled"
+            :color="untitled ? 'warning' : undefined"
+            :highlight="untitled"
+            class="w-full"
+          />
+        </UFormField>
         <UFormField :label="t('bio.badge')">
           <UInput
             :model-value="form.badge ?? ''"

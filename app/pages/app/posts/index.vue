@@ -168,6 +168,7 @@ function menu(post: PostRow) {
   <div class="w-full max-w-3xl mx-auto">
     <PostsHubTabs />
     <CommandBar
+      quiet-on-phone
       :title="t('posts.title')"
       :description="t('posts.subtitle')"
     >

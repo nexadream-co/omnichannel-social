@@ -28,6 +28,7 @@
     "media:dev": "tsx watch --env-file-if-exists=.env services/media-processor/server.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@nuxt/ui": "^4.12.0",
     "@nuxtjs/i18n": "^10.6.0",
     "@vueuse/core": "^14.4.0",

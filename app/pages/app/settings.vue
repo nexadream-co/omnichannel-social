@@ -156,6 +156,8 @@ async function requestDelete() {
 
     <WatermarkSettings v-if="canManage" />
 
+    <TelegramAlerts />
+
     <UCard>
       <template #header>
         <h2 class="font-semibold text-highlighted">

@@ -175,6 +175,7 @@ async function makeIdeas() {
   >
     <PostsHubTabs />
     <CommandBar
+      quiet-on-phone
       :title="t('mediaLibrary.title')"
       :description="t('mediaLibrary.subtitle')"
     >

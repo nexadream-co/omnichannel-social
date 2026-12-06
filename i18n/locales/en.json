@@ -25,7 +25,8 @@
     "saved": "Saved",
     "open": "Open",
     "copyLink": "Copy link",
-    "copyFailed": "Couldn't copy. Please copy it by hand."
+    "copyFailed": "Couldn't copy. Please copy it by hand.",
+    "optional": "Optional"
   },
   "nav": {
     "home": "Home",
@@ -214,7 +215,9 @@
       "start": "Start: Connect an account",
       "continue": "Continue",
       "later": "Maybe later"
-    }
+    },
+    "dismissed": "Guide hidden",
+    "dismissedHint": "You can open it again from Help."
   },
   "role": {
     "owner": {
@@ -597,7 +600,9 @@
       "planner_week_open": "Open Calendar",
       "planner_idea_due": "Open Calendar",
       "admin_new_workspace": "See workspace",
-      "admin_new_message": "Read message"
+      "admin_new_message": "Read message",
+      "link_click_milestone": "See stats",
+      "link_broken": "Replace link"
     },
     "allRead": "All notifications marked as read.",
     "emptyTitle": "All clear 🎉",
@@ -942,7 +947,8 @@
     "rawLink": {
       "ask": "Make this a product link? Its clicks get counted.",
       "make": "Make link",
-      "keep": "Leave it"
+      "keep": "Leave it",
+      "reused": "This link already exists, so we used its short link."
     },
     "templateLabel": {
       "discount": "Sale",
@@ -997,7 +1003,11 @@
       "processing": "After publishing, TikTok can take a few minutes to show the post on your profile.",
       "loadFailed": "TikTok settings could not be loaded.",
       "retry": "Try again"
-    }
+    },
+    "fixMore": "{count} more thing needs fixing too. | {count} more things need fixing too.",
+    "mediaFailedFix": "A photo or video failed to upload. Remove it or upload it again first.",
+    "previewMediaHere": "Your photo or video shows here",
+    "previewCaptionHere": "Your caption shows here, cut where the feed cuts it."
   },
   "mediaEditor": {
     "open": "Edit",
@@ -1569,7 +1579,20 @@
       "skippedTitle": "Skipped rows",
       "row": "Row {n}",
       "exported": "Your CSV file is downloading."
-    }
+    },
+    "named": "Product name saved",
+    "namePlaceholder": "Give this product a name",
+    "alreadyExists": "This link is already in Product Links.",
+    "openExisting": "Open",
+    "addAnyway": "Add anyway",
+    "pasteTitle": "Paste a product link and the details fill in",
+    "broken": "Dead link?",
+    "brokenTitle": "The shop says this product is gone",
+    "brokenHint": "Paste a replacement product link. Your short link stays the same, so old posts and your Etalase are fixed at once.",
+    "replacePlaceholder": "Paste the new product link",
+    "replace": "Replace link",
+    "replaced": "Product link replaced",
+    "replacedHint": "Everything using this short link now opens the new product."
   },
   "bio": {
     "title": "Storefront",
@@ -1647,7 +1670,12 @@
     "emptyBody": "Products you add show up on your Etalase page, with a buy button.",
     "pickerEmptyTitle": "No other products yet",
     "pickerEmpty": "Paste a Shopee or TikTok Shop link above and the product is added right away.",
-    "unsavedHint": "You have unsaved changes"
+    "unsavedHint": "You have unsaved changes",
+    "untitled": "No name yet",
+    "untitledNotice": "{n} products are not on your Etalase yet",
+    "untitledHint": "We could not read the product details. Give it a name so it shows.",
+    "itemName": "Product name",
+    "itemNamePlaceholder": "Example: Vitamin C Serum 20 ml"
   },
   "storefront": {
     "buy": "Buy",
@@ -2127,7 +2155,10 @@
         "title": "Set up Auto Reply",
         "body": "Someone comments 'mau' and gets a DM with your link."
       }
-    }
+    },
+    "doneLabel": "Finished steps",
+    "stepOf": "Step {n} of {total}",
+    "start": "Start"
   },
   "when": {
     "tonight": "Tonight {time}",
@@ -2138,7 +2169,9 @@
     "today": "Today",
     "tomorrow": "Tomorrow",
     "noDate": "No date",
-    "weekday": "{day} {date}"
+    "weekday": "{day} {date}",
+    "best": "Your best time · {time}",
+    "bestWhy": "Your posts at this hour get {percent}% more views (from your last {n} posts)."
   },
   "drop": {
     "here": "Drop photos here",
@@ -2308,7 +2341,8 @@
     "more": "Options for \"{name}\"",
     "emptyTitle": "No templates yet",
     "blankHint": "Put the parts you change every post in square brackets, for example [product name].",
-    "fromTemplate": "Caption from the \"{name}\" template. Replace the bracketed parts before you schedule it."
+    "fromTemplate": "Caption from the \"{name}\" template. Replace the bracketed parts before you schedule it.",
+    "deleted": "Template {name} deleted"
   },
   "humanCheck": {
     "failed": "The security check could not load. Check your connection, then reload the page."
@@ -2335,5 +2369,55 @@
       "reel": "Shorts",
       "feed": "Video"
     }
+  },
+  "quickSearch": {
+    "open": "Search or create",
+    "short": "Search",
+    "placeholder": "Search products, posts, or pages…",
+    "actions": "Quick create",
+    "pages": "Pages",
+    "compose": "Create post",
+    "addProduct": "Add product",
+    "newIdea": "New idea",
+    "newRule": "New Auto Reply rule"
+  },
+  "telegram": {
+    "title": "Important alerts on Telegram",
+    "hint": "A post failed, an account needs reconnecting, or a product link died? Hear about it on Telegram right away.",
+    "connect": "Connect Telegram",
+    "disconnect": "Disconnect",
+    "waiting": "Tap Start in Telegram, then come back here.",
+    "check": "Check again",
+    "linked": "Telegram connected",
+    "linkedAs": "Connected to {name}. Important alerts go there too.",
+    "unlinked": "Telegram disconnected"
+  },
+  "captionIdeas": {
+    "open": "Help me write",
+    "title": "Help me write a caption",
+    "description": "Pick a product and a style, then pick one of three ideas. You can still edit it.",
+    "product": "Product",
+    "productPlaceholder": "E.g. Vitamin C serum",
+    "toneLabel": "Style",
+    "tone": {
+      "santai": "Casual",
+      "jujur": "Honest review",
+      "promo": "Promo"
+    },
+    "notes": "Your story with this product",
+    "notesPlaceholder": "E.g. used it for 2 weeks, skin looks brighter",
+    "ask": "Write 3 caption ideas",
+    "again": "More ideas",
+    "use": "Use this caption",
+    "used": "Caption added. Edit it as you like."
+  },
+  "install": {
+    "title": "Add Socialz to your phone",
+    "body": "Open Socialz straight from your home screen, like any app.",
+    "action": "Install",
+    "iosBefore": "Tap",
+    "iosAfter": "below, then choose \"Add to Home Screen\".",
+    "shareIcon": "the Share button",
+    "done": "Socialz is on your home screen"
   }
 }

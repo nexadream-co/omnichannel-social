@@ -196,6 +196,7 @@ async function openIdeaById(id: string) {
   <div class="w-full max-w-7xl mx-auto">
     <PostsHubTabs />
     <CommandBar
+      quiet-on-phone
       :title="t('calendar.title')"
       :description="t('calendar.subtitle')"
     >

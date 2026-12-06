@@ -197,6 +197,13 @@
       "when": 1796533256640,
       "tag": "0027_social_account_events",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796542434762,
+      "tag": "0028_ux_features",
+      "breakpoints": true
     }
   ]
 }

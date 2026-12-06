@@ -25,7 +25,8 @@
     "saved": "Tersimpan",
     "open": "Buka",
     "copyLink": "Salin link",
-    "copyFailed": "Gagal menyalin. Salin manual ya."
+    "copyFailed": "Gagal menyalin. Salin manual ya.",
+    "optional": "Boleh dikosongkan"
   },
   "nav": {
     "home": "Beranda",
@@ -214,7 +215,9 @@
       "start": "Mulai: Hubungkan akun",
       "continue": "Lanjutkan",
       "later": "Nanti saja"
-    }
+    },
+    "dismissed": "Panduan disembunyikan",
+    "dismissedHint": "Bisa dibuka lagi dari menu Bantuan."
   },
   "role": {
     "owner": {
@@ -597,7 +600,9 @@
       "planner_week_open": "Buka Kalender",
       "planner_idea_due": "Buka Kalender",
       "admin_new_workspace": "Lihat ruang kerja",
-      "admin_new_message": "Baca pesan"
+      "admin_new_message": "Baca pesan",
+      "link_click_milestone": "Lihat statistik",
+      "link_broken": "Ganti link"
     },
     "allRead": "Semua notifikasi ditandai dibaca.",
     "emptyTitle": "Semua beres 🎉",
@@ -942,7 +947,8 @@
     "rawLink": {
       "ask": "Jadikan link produk? Kliknya tercatat.",
       "make": "Jadikan",
-      "keep": "Biarkan"
+      "keep": "Biarkan",
+      "reused": "Link ini sudah ada, jadi kami pakai link pendek yang lama."
     },
     "templateLabel": {
       "discount": "Diskon",
@@ -997,7 +1003,11 @@
       "processing": "Setelah terbit, TikTok butuh beberapa menit sampai postingan muncul di profilmu.",
       "loadFailed": "Pengaturan TikTok belum bisa dimuat.",
       "retry": "Coba lagi"
-    }
+    },
+    "fixMore": "Ada {count} hal lain yang perlu diperbaiki juga.",
+    "mediaFailedFix": "Ada foto atau video yang gagal diunggah. Hapus atau unggah ulang dulu.",
+    "previewMediaHere": "Foto atau video tampil di sini",
+    "previewCaptionHere": "Caption-mu tampil di sini, terpotong seperti di feed."
   },
   "mediaEditor": {
     "open": "Edit",
@@ -1569,7 +1579,20 @@
       "skippedTitle": "Baris yang dilewati",
       "row": "Baris {n}",
       "exported": "File CSV sedang diunduh."
-    }
+    },
+    "named": "Nama produk disimpan",
+    "namePlaceholder": "Kasih nama produk ini",
+    "alreadyExists": "Link ini sudah ada di Link Produk.",
+    "openExisting": "Buka",
+    "addAnyway": "Tetap tambah",
+    "pasteTitle": "Tempel link produk, detailnya terisi sendiri",
+    "broken": "Link mati?",
+    "brokenTitle": "Tokonya bilang produk ini sudah tidak ada",
+    "brokenHint": "Tempel link produk pengganti. Link pendekmu tetap sama, jadi postingan lama dan Etalase langsung ikut benar.",
+    "replacePlaceholder": "Tempel link produk baru",
+    "replace": "Ganti link",
+    "replaced": "Link produk diganti",
+    "replacedHint": "Semua yang memakai link pendek ini sekarang membuka produk baru."
   },
   "bio": {
     "title": "Etalase",
@@ -1647,7 +1670,12 @@
     "emptyBody": "Produk yang kamu tambah tampil di halaman Etalase, lengkap dengan tombol beli.",
     "pickerEmptyTitle": "Belum ada produk lain",
     "pickerEmpty": "Tempel link Shopee atau TikTok Shop di atas, produknya langsung masuk.",
-    "unsavedHint": "Ada perubahan belum disimpan"
+    "unsavedHint": "Ada perubahan belum disimpan",
+    "untitled": "Belum ada nama",
+    "untitledNotice": "{n} produk belum tampil di Etalase",
+    "untitledHint": "Detail produknya tidak terbaca otomatis. Kasih nama dulu supaya tampil.",
+    "itemName": "Nama produk",
+    "itemNamePlaceholder": "Contoh: Serum Vitamin C 20 ml"
   },
   "storefront": {
     "buy": "Beli",
@@ -2127,7 +2155,10 @@
         "title": "Pasang Balas Otomatis",
         "body": "Komen 'mau' langsung dibalas DM berisi link."
       }
-    }
+    },
+    "doneLabel": "Langkah yang sudah selesai",
+    "stepOf": "Langkah {n} dari {total}",
+    "start": "Mulai"
   },
   "when": {
     "tonight": "Nanti malam {time}",
@@ -2138,7 +2169,9 @@
     "today": "Hari ini",
     "tomorrow": "Besok",
     "noDate": "Tanpa tanggal",
-    "weekday": "{day} {date}"
+    "weekday": "{day} {date}",
+    "best": "Jam terbaikmu · {time}",
+    "bestWhy": "Postinganmu di jam ini dilihat {percent}% lebih banyak (dari {n} postingan terakhir)."
   },
   "drop": {
     "here": "Lepas foto di sini",
@@ -2308,7 +2341,8 @@
     "more": "Pilihan untuk \"{name}\"",
     "emptyTitle": "Belum ada template",
     "blankHint": "Tulis bagian yang mau kamu ganti tiap posting di dalam kurung siku, misalnya [nama produk].",
-    "fromTemplate": "Caption dari template \"{name}\". Ganti bagian yang dikurung sebelum dijadwalkan."
+    "fromTemplate": "Caption dari template \"{name}\". Ganti bagian yang dikurung sebelum dijadwalkan.",
+    "deleted": "Template {name} dihapus"
   },
   "humanCheck": {
     "failed": "Pemeriksaan keamanan tidak bisa dimuat. Cek koneksi, lalu muat ulang halaman."
@@ -2335,5 +2369,55 @@
       "reel": "Shorts",
       "feed": "Video"
     }
+  },
+  "quickSearch": {
+    "open": "Cari atau buat",
+    "short": "Cari",
+    "placeholder": "Cari produk, postingan, atau halaman…",
+    "actions": "Buat cepat",
+    "pages": "Halaman",
+    "compose": "Buat postingan",
+    "addProduct": "Tambah produk",
+    "newIdea": "Ide baru",
+    "newRule": "Aturan Balas Otomatis baru"
+  },
+  "telegram": {
+    "title": "Kabar penting lewat Telegram",
+    "hint": "Postingan gagal, akun perlu disambungkan ulang, atau link produk mati? Kabarnya langsung masuk ke Telegram-mu.",
+    "connect": "Sambungkan Telegram",
+    "disconnect": "Putuskan",
+    "waiting": "Ketuk Start di Telegram, lalu kembali ke sini.",
+    "check": "Cek lagi",
+    "linked": "Telegram tersambung",
+    "linkedAs": "Tersambung ke {name}. Kabar penting juga dikirim ke sana.",
+    "unlinked": "Telegram diputus"
+  },
+  "captionIdeas": {
+    "open": "Bantu tulis",
+    "title": "Bantu tulis caption",
+    "description": "Pilih produk dan gayanya, lalu pilih satu dari tiga ide. Kamu tetap bisa mengubahnya.",
+    "product": "Produk",
+    "productPlaceholder": "Contoh: Serum Vitamin C",
+    "toneLabel": "Gaya",
+    "tone": {
+      "santai": "Santai",
+      "jujur": "Review jujur",
+      "promo": "Promo"
+    },
+    "notes": "Ceritamu tentang produk ini",
+    "notesPlaceholder": "Contoh: sudah pakai 2 minggu, kulit lebih cerah",
+    "ask": "Buat 3 ide caption",
+    "again": "Buat ide lain",
+    "use": "Pakai caption ini",
+    "used": "Caption dipasang. Ubah sesukamu."
+  },
+  "install": {
+    "title": "Pasang Socialz di HP",
+    "body": "Buka Socialz langsung dari layar utama, seperti aplikasi biasa.",
+    "action": "Pasang",
+    "iosBefore": "Ketuk",
+    "iosAfter": "di bawah, lalu pilih \"Tambah ke Layar Utama\".",
+    "shareIcon": "tombol Bagikan",
+    "done": "Socialz terpasang di layar utama"
   }
 }

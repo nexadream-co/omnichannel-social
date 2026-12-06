@@ -17,6 +17,7 @@ import { env } from './env'
 import { appError } from './errors'
 import { consumeRateLimit } from './rate-limit'
 import { getSettingBool } from './settings'
+import { enqueueAvatarMirror } from './social-account-avatar'
 import { connectFailureReason, recordAccountEvent } from './social-account-events'
 
 export const OAUTH_STATE_COOKIE = 'socialz_oauth'
@@ -120,6 +121,8 @@ export async function connectAccounts(ctx: WorkspaceContext, platform: Platform,
     await recordAccountEvent(ctx.db, { workspaceId: ctx.workspaceId, socialAccountId: id, platform, kind: existing ? 'reconnected' : 'connected', actor: 'creator', username: account.username })
     await recordAudit(ctx, { audience: 'creator', action: 'social_account.connect', workspaceId: ctx.workspaceId, targetType: 'social_account', targetId: id, metadata: { userId: ctx.userId, platform, username: account.username, reconnect: Boolean(existing) } })
   }
+  // Platform photo URLs expire: copy them into our storage so avatars never turn into broken images.
+  await enqueueAvatarMirror(ctx.db, ctx.workspaceId, connected)
   await invalidateEntitlements(ctx.workspaceId, ctx.db)
   return { connected }
 }

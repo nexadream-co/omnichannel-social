@@ -18,9 +18,15 @@ export default defineNuxtConfig({
     head: {
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        // Add to home screen (no service worker: no offline mode and no push, see CLAUDE.md scope).
+        { rel: 'manifest', href: '/manifest.webmanifest' }
       ],
-      meta: [{ name: 'theme-color', content: '#e6114f' }]
+      meta: [
+        { name: 'theme-color', content: '#e6114f' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-title', content: 'Socialz' }
+      ]
     }
   },
   css: ['~/assets/css/main.css'],
@@ -93,6 +99,13 @@ export default defineNuxtConfig({
   },
   // Our own icons, used as i-socialz-<file name> (the brand loader).
   icon: {
-    customCollections: [{ prefix: 'socialz', dir: './app/assets/icons' }]
+    customCollections: [{ prefix: 'socialz', dir: './app/assets/icons' }],
+    // Every icon named in our source ships inside the app bundle. Without this each icon set was its own
+    // /api/_nuxt_icon function call (1.1–1.5 s cold on a serverless host) and icons popped in after the text.
+    // Names that only exist at runtime (admin menu rows in the database) still load from /api/_nuxt_icon.
+    clientBundle: {
+      scan: { globInclude: ['app/**/*.{vue,ts}', 'shared/**/*.ts'] },
+      sizeLimitKb: 512
+    }
   }
 })

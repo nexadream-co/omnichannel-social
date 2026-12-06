@@ -111,10 +111,11 @@ export const CREATOR_NAV: CreatorNavItem[] = [
   { key: 'home', labelKey: 'nav.home', to: '/app', icon: 'i-lucide-house', bottomNav: true },
   { key: 'compose', labelKey: 'nav.compose', to: '/app/compose', icon: 'i-lucide-square-pen', ability: 'posts.write', bottomNavCenter: true },
   { key: 'calendar', labelKey: 'nav.postsHub', to: '/app/calendar', icon: 'i-lucide-calendar-days', ability: 'posts.read', bottomNav: true },
+  // Ideas are planned on the same hub as the calendar (one place to plan), not as a second menu entry.
+  { key: 'ideas', labelKey: 'nav.ideas', to: '/app/ideas', icon: 'i-lucide-lightbulb', ability: 'posts.read', hub: 'calendar' },
   { key: 'posts', labelKey: 'nav.posts', to: '/app/posts', icon: 'i-lucide-list', ability: 'posts.read', hub: 'calendar' },
   { key: 'media', labelKey: 'nav.media', to: '/app/media', icon: 'i-lucide-images', ability: 'posts.read', hub: 'calendar' },
   { key: 'templates', labelKey: 'nav.templates', to: '/app/templates', icon: 'i-lucide-bookmark', ability: 'posts.read', hub: 'calendar' },
-  { key: 'ideas', labelKey: 'nav.ideas', to: '/app/ideas', icon: 'i-lucide-lightbulb', ability: 'posts.read' },
   { key: 'links', labelKey: 'nav.links', to: '/app/links', icon: 'i-lucide-link', ability: 'links.manage', bottomNav: true },
   { key: 'bio', labelKey: 'nav.bio', to: '/app/bio', icon: 'i-lucide-store', ability: 'bio.manage' },
   { key: 'autoReply', labelKey: 'nav.autoReply', to: '/app/auto-reply', icon: 'i-lucide-message-circle-reply', ability: 'autoreply.manage' },

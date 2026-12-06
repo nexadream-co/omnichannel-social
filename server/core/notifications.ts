@@ -7,6 +7,7 @@ import { notifications, notificationTemplates, permissions, rolePermissions, rol
 import { sendTemplatedEmail } from './email'
 import { appError } from './errors'
 import { getSetting } from './settings'
+import { queueTelegramAlert } from './telegram'
 
 export interface CreateNotificationInput {
   audience: 'creator' | 'staff'
@@ -74,6 +75,13 @@ export async function createNotification(ctx: Ctx, input: CreateNotificationInpu
   }
   const written = tx ? await write(tx) : input.dedupeKey ? await ctx.db.transaction(write) : await write(ctx.db)
   if (!written) return
+
+  // Warnings and errors also go to the person's linked Telegram chat (they need acting on, unlike "post terbit").
+  const level = input.level ?? template?.level ?? 'info'
+  if (input.audience === 'creator' && input.userId && (level === 'warning' || level === 'error')) {
+    const actionUrl = input.actionUrl ?? (template?.actionUrl ? renderTemplateString(template.actionUrl, variables) : null)
+    ctx.defer(queueTelegramAlert(ctx, input.userId, { title, body, actionUrl }))
+  }
 
   if (input.channels?.email === false || !input.templateKey) return
   const templateKey = input.templateKey

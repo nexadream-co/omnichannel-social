@@ -11,7 +11,8 @@ const open = defineModel<boolean>('open', { default: false })
 const caption = defineModel<string>('caption', { required: true })
 const { t } = useI18n()
 const toast = useToast()
-const { confirm, choose } = useConfirmDialog()
+const { choose } = useConfirmDialog()
+const undo = useUndoToast()
 
 const templates = ref<PostTemplate[] | null>(null)
 async function load() {
@@ -69,14 +70,19 @@ async function save() {
   }
 }
 
+/** Gone at once, with "Urungkan" for a few seconds: the delete is sent only when the toast closes. */
 async function remove(template: PostTemplate) {
-  if (!(await confirm({ title: t('postTemplates.deleteTitle', { name: template.name }), description: t('postTemplates.deleteBody'), confirmLabel: t('postTemplates.delete'), color: 'error' }))) return
-  try {
-    await apiFetch(`/api/app/post-templates/${template.id}`, { method: 'DELETE' })
-    templates.value = (templates.value ?? []).filter(item => item.id !== template.id)
-  } catch (caught) {
-    toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
-  }
+  const snapshot = templates.value ?? []
+  await undo.run({
+    title: t('postTemplates.deleted', { name: template.name }),
+    apply: () => {
+      templates.value = snapshot.filter(item => item.id !== template.id)
+    },
+    rollback: () => {
+      templates.value = snapshot
+    },
+    commit: () => apiFetch(`/api/app/post-templates/${template.id}`, { method: 'DELETE' })
+  })
 }
 </script>
 

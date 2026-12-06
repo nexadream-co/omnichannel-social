@@ -4,10 +4,13 @@ import { dmSendJob } from '../../autoreply/send'
 import { billingDailyJob, renewalRemindersJob } from '../../billing-jobs'
 import { inactivityJob, insightsDailyJob, insightsSyncJob } from '../../engagement-jobs'
 import { webhookMetaJob } from '../../autoreply/webhook'
+import { linkHealthJob, linkMilestonesJob } from '../../links/link-jobs'
 import { unfurlLinkJob } from '../../links/unfurl-job'
+import { avatarMirrorJob } from '../../social-account-avatar'
 import { hashtagSignalsJob } from '../../hashtags/research'
 import { dataDeletionJob } from '../../meta-callbacks'
 import { newsRefreshJob } from '../../news/service'
+import { telegramSendJob } from '../../telegram'
 import { plannerRemindersJob, plannerWeeklyJob } from '../../planner/jobs'
 import { publishPollJob, publishReconcileJob, publishTargetJob } from '../../publishing/pipeline'
 import { purge } from './maintenance'
@@ -28,6 +31,10 @@ export const handlers: Record<string, JobHandler> = {
   'publish.poll': publishPollJob,
   'publish.reconcile': publishReconcileJob,
   'links.unfurl': unfurlLinkJob,
+  'accounts.avatar': avatarMirrorJob,
+  'links.milestones': linkMilestonesJob,
+  'links.health': linkHealthJob,
+  'telegram.send': telegramSendJob,
   'webhook.meta': webhookMetaJob,
   'dm.send': dmSendJob,
   'billing.daily': billingDailyJob,

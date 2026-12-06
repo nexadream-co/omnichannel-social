@@ -4,6 +4,7 @@ import { getAdapter } from '../../channels/registry'
 import type { Database } from '../../db/client'
 import { socialAccounts } from '../../db/schema'
 import { notifyWorkspaceOwners } from '../../notifications'
+import { enqueueAvatarMirror, isOwnAvatar } from '../../social-account-avatar'
 import { accountsExpiringWithin, markNeedsReauth, refreshAccountToken } from '../../social-accounts'
 import { todayKey } from '../../timezone'
 import { enqueue } from '../enqueue'
@@ -28,6 +29,8 @@ export const tokenRefreshOne: JobHandler = async (job, ctx) => {
   try {
     // Under a row lock: a publish run may be renewing the same single-use refresh token right now.
     await refreshAccountToken(db, row.id, { force: true })
+    // Accounts connected before avatars were copied still hold the platform's expiring photo URL.
+    if (!isOwnAvatar(row.avatarUrl)) await enqueueAvatarMirror(db, row.workspaceId, [row.id])
   } catch (error) {
     const detail = adapter.normalizeError(error)
     if (detail.kind !== 'auth' && detail.kind !== 'validation' && detail.kind !== 'permanent') throw error // transient: retry with backoff

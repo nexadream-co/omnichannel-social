@@ -318,7 +318,9 @@ async function addCategory() {
 
 // ---- Preview (same look as the public page, from unsaved form values) ----
 const theme = computed(() => BIO_THEMES[form.theme])
-const previewItems = computed(() => [...items.value].filter(item => item.visible).sort((a, b) => Number(b.pinned) - Number(a.pinned)))
+const previewItems = computed(() => [...items.value].filter(item => item.visible && item.title).sort((a, b) => Number(b.pinned) - Number(a.pinned)))
+/** Products without a name stay off the public page until named (getPublicBio); the editor counts them. */
+const untitledCount = computed(() => items.value.filter(item => item.visible && !item.title).length)
 const SOCIAL_ICON: Record<BioSocial, string> = { instagram: 'i-simple-icons-instagram', threads: 'i-simple-icons-threads', tiktok: 'i-simple-icons-tiktok', facebook: 'i-simple-icons-facebook', youtube: 'i-simple-icons-youtube', whatsapp: 'i-simple-icons-whatsapp' }
 const SOCIAL_PLACEHOLDER: Record<BioSocial, string> = { instagram: '@namakamu', threads: '@namakamu', tiktok: '@namakamu', facebook: 'facebook.com/halamanmu', youtube: '@kanalmu', whatsapp: '0812xxxxxxx' }
 const previewOpen = ref(false)
@@ -632,8 +634,17 @@ const previewOpen = ref(false)
               :description="t('bio.emptyBody')"
               :action="{ label: t('bio.addProducts'), icon: 'i-lucide-plus', onClick: openPicker }"
             />
+            <UAlert
+              v-if="items.length && untitledCount"
+              color="warning"
+              variant="subtle"
+              icon="i-lucide-tag"
+              class="m-3 mb-0 w-auto"
+              :title="t('bio.untitledNotice', { n: untitledCount })"
+              :description="t('bio.untitledHint')"
+            />
             <ul
-              v-else
+              v-if="items.length"
               ref="listEl"
               class="divide-y divide-default"
             >
@@ -687,7 +698,14 @@ const previewOpen = ref(false)
                     class="size-14 shrink-0 rounded-md"
                   />
                   <span class="min-w-0 flex-1 space-y-1">
-                    <span class="block text-sm font-medium text-highlighted line-clamp-2">{{ item.title }}</span>
+                    <span
+                      v-if="item.title"
+                      class="block text-sm font-medium text-highlighted line-clamp-2"
+                    >{{ item.title }}</span>
+                    <span
+                      v-else
+                      class="block text-sm font-medium text-warning"
+                    >{{ t('bio.untitled') }}</span>
                     <span class="flex flex-wrap items-center gap-1 text-xs text-muted">
                       <span v-if="item.priceIdr">{{ formatIDR(item.priceIdr, locale) }}</span>
                       <UIcon

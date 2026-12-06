@@ -268,7 +268,15 @@ async function makeProductLink(url: string, event: MouseEvent) {
     if (short) caption.value = caption.value.split(url).join(short)
     spark(event)
   } catch (caught) {
-    if (!entitlements.handlePlanError(caught)) toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
+    // Already a product: use its short link instead of making a second copy.
+    const existing = productLinks.duplicateOf(caught)
+    if (existing?.shortUrl) {
+      caption.value = caption.value.split(url).join(existing.shortUrl)
+      spark(event)
+      toast.add({ id: 'link-reused', title: t('composer.rawLink.reused'), icon: 'i-lucide-link-2', color: 'success' })
+    } else if (!entitlements.handlePlanError(caught)) {
+      toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
+    }
   } finally {
     convertingUrl.value = null
   }
@@ -327,6 +335,8 @@ const counterTone = (c: { count: number, max: number }) => c.count > c.max ? 'te
 const TEMPLATE_KEYS = ['discount', 'review', 'unboxing'] as const
 // "Template saya": the creator's own saved captions (PostTemplatesSheet).
 const templatesOpen = ref(false)
+// "Bantu tulis caption" (CaptionIdeasSheet).
+const ideasOpen = ref(false)
 function insertTemplate(key: typeof TEMPLATE_KEYS[number]) {
   const text = t(`composer.templates.${key}`)
   const el = captionField.value?.textareaRef
@@ -394,7 +404,7 @@ async function submit(mode: 'schedule' | 'now' | 'draft', { leaving = false } = 
   if (mode !== 'draft') attempted.value = true
   if (mode !== 'draft') {
     if (mediaBusy.value) return warn('composer.mediaPending')
-    if (blocking.value || mediaFailed.value) return warn('composer.fixFirst')
+    if (blocking.value || mediaFailed.value) return warnFix()
   }
   const scheduledAt = toZonedIso(slot.value.date, slot.value.time, tz.value)
   if (mode === 'schedule' && new Date(scheduledAt).getTime() < Date.now()) return warn('composer.pastTime')
@@ -458,8 +468,33 @@ async function submit(mode: 'schedule' | 'now' | 'draft', { leaving = false } = 
     submitting.value = null
   }
 }
+/** One composer toast at a time: a second press updates (and pulses) the same toast instead of stacking another. */
 function warn(key: string) {
-  toast.add({ title: t(key), color: 'warning' })
+  toast.add({ id: 'composer-warn', title: t(key), color: 'warning' })
+  return false
+}
+
+const issueList = useTemplateRef<HTMLElement>('issueList')
+/** Names the first problem in the toast itself and brings the list of problems into view, above the action bar. */
+function warnFix() {
+  const errors = issues.value.filter(i => i.level === 'error')
+  const first = errors[0]
+  const title = first ? issueText(first) : t('composer.mediaFailedFix')
+  const more = errors.length - 1 + (first && mediaFailed.value ? 1 : 0)
+  toast.add({
+    id: 'composer-warn',
+    title,
+    description: more > 0 ? t('composer.fixMore', { count: more }, more) : undefined,
+    color: 'warning',
+    icon: 'i-lucide-circle-alert'
+  })
+  void nextTick(() => {
+    const target = first ? issueList.value : (uploader.value as { $el?: HTMLElement } | null)?.$el
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    target?.classList.remove('animate-shake')
+    void target?.offsetWidth
+    target?.classList.add('animate-shake')
+  })
   return false
 }
 </script>
@@ -593,6 +628,14 @@ function warn(key: string) {
                 <UButton
                   size="xs"
                   color="primary"
+                  variant="solid"
+                  icon="i-lucide-sparkles"
+                  :label="t('captionIdeas.open')"
+                  @click="ideasOpen = true"
+                />
+                <UButton
+                  size="xs"
+                  color="primary"
                   variant="soft"
                   icon="i-lucide-bookmark"
                   :label="t('postTemplates.open')"
@@ -701,7 +744,8 @@ function warn(key: string) {
 
         <ul
           v-if="visibleIssues.length"
-          class="space-y-2"
+          ref="issueList"
+          class="space-y-2 scroll-mb-28"
         >
           <li
             v-for="(issue, index) in visibleIssues"
@@ -823,15 +867,16 @@ function warn(key: string) {
 
         <StickyActionBar class="lg:bottom-4">
           <template #leading>
+            <!-- The time is the decision this bar confirms: on a phone it wraps to two short lines instead of "Nanti mala…". -->
             <span
               v-if="whenLabel"
-              class="flex items-center gap-1.5 truncate"
+              class="flex min-w-0 items-center gap-1.5"
             >
               <UIcon
                 name="i-lucide-clock"
-                class="size-4 shrink-0"
+                class="hidden size-4 shrink-0 sm:block"
               />
-              <span class="truncate">{{ whenLabel }}</span>
+              <span class="line-clamp-2 text-xs leading-tight sm:truncate sm:text-sm sm:leading-normal">{{ whenLabel }}</span>
             </span>
           </template>
           <UDropdownMenu
@@ -890,6 +935,11 @@ function warn(key: string) {
     <PostTemplatesSheet
       v-model:open="templatesOpen"
       v-model:caption="caption"
+    />
+    <CaptionIdeasSheet
+      v-model:open="ideasOpen"
+      v-model:caption="caption"
+      :platform="selectedPlatforms[0] ?? null"
     />
     <ProductLinkPicker
       v-model:open="linkPickerOpen"

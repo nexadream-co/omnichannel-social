@@ -13,7 +13,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const toast = useToast()
 const auth = useCreatorAuth()
-const { confirm } = useConfirmDialog()
+const undo = useUndoToast()
 useHead({ title: () => t('postTemplates.pageTitle') })
 
 const canWrite = computed(() => auth.hasAbility('posts.write'))
@@ -73,14 +73,19 @@ async function save() {
   }
 }
 
+/** Gone at once, with "Urungkan" for a few seconds: the delete is sent only when the toast closes. */
 async function remove(template: PostTemplate) {
-  if (!(await confirm({ title: t('postTemplates.deleteTitle', { name: template.name }), description: t('postTemplates.deleteBody'), confirmLabel: t('postTemplates.delete'), color: 'error' }))) return
-  try {
-    await apiFetch(`/api/app/post-templates/${template.id}`, { method: 'DELETE' })
-    templates.value = (templates.value ?? []).filter(item => item.id !== template.id)
-  } catch (caught) {
-    toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
-  }
+  const snapshot = templates.value ?? []
+  await undo.run({
+    title: t('postTemplates.deleted', { name: template.name }),
+    apply: () => {
+      templates.value = snapshot.filter(item => item.id !== template.id)
+    },
+    rollback: () => {
+      templates.value = snapshot
+    },
+    commit: () => apiFetch(`/api/app/post-templates/${template.id}`, { method: 'DELETE' })
+  })
 }
 </script>
 
@@ -88,6 +93,7 @@ async function remove(template: PostTemplate) {
   <div class="w-full max-w-5xl mx-auto">
     <PostsHubTabs />
     <CommandBar
+      quiet-on-phone
       :title="t('postTemplates.pageTitle')"
       :description="t('postTemplates.pageSubtitle')"
     >

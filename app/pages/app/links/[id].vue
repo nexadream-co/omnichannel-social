@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PLATFORM_META } from '#shared/channels/registry'
 import type { Platform } from '#shared/channels/types'
-import { MERCHANT_META } from '#shared/utils/links'
+import { extractProductUrl, MERCHANT_META } from '#shared/utils/links'
 import type { LinkRow } from './index.vue'
 
 interface Stats {
@@ -53,6 +53,25 @@ async function save() {
   }
 }
 
+// "Link mati?": the shop said the product is gone. The short link stays the same, so every post and the Etalase
+// keep working once the creator pastes the new shop address.
+const replacement = ref('')
+const replacing = ref(false)
+async function replaceDestination() {
+  const url = extractProductUrl(replacement.value)
+  if (!url) return
+  replacing.value = true
+  try {
+    link.value = await apiFetch<LinkRow>(`/api/app/links/${id}`, { method: 'PATCH', body: { destinationUrl: url } })
+    replacement.value = ''
+    toast.add({ title: t('links.replaced'), description: t('links.replacedHint'), icon: 'i-lucide-circle-check', color: 'success' })
+  } catch (caught) {
+    toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
+  } finally {
+    replacing.value = false
+  }
+}
+
 async function pickPhoto(file: File) {
   photoBusy.value = true
   try {
@@ -75,6 +94,37 @@ const ranges = computed(() => ([7, 30, 90] as const).map(value => ({ value, labe
 <template>
   <div class="w-full max-w-3xl mx-auto space-y-5 pb-20 lg:pb-0">
     <CommandBar :title="t('links.stats')" />
+    <UAlert
+      v-if="link?.health === 'broken'"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-link-2-off"
+      :title="t('links.brokenTitle')"
+    >
+      <template #description>
+        <p>{{ t('links.brokenHint') }}</p>
+        <form
+          class="mt-3 flex flex-col gap-2 sm:flex-row"
+          @submit.prevent="replaceDestination"
+        >
+          <UInput
+            v-model="replacement"
+            type="url"
+            inputmode="url"
+            :placeholder="t('links.replacePlaceholder')"
+            class="flex-1"
+          />
+          <UButton
+            type="submit"
+            icon="i-lucide-refresh-cw"
+            :label="t('links.replace')"
+            :loading="replacing"
+            :disabled="!extractProductUrl(replacement)"
+            class="justify-center"
+          />
+        </form>
+      </template>
+    </UAlert>
     <UCard v-if="link">
       <div class="flex gap-4">
         <ProductPhotoButton

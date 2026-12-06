@@ -7,13 +7,19 @@ export function useAddProductLink() {
   const moments = useMoments()
 
   /** POST /api/app/links. Throws, so callers can hand plan errors to entitlements.handlePlanError. The first link ever is a moment. */
-  async function create(url: string, opts: { showInBio?: boolean, title?: string, priceIdr?: number, imageUrl?: string, imageSourceUrl?: string } = {}) {
+  async function create(url: string, opts: { showInBio?: boolean, title?: string, priceIdr?: number, imageUrl?: string, imageSourceUrl?: string, allowDuplicate?: boolean } = {}) {
     const result = await apiFetch<{ link: LinkRow, customIgnored: boolean }>('/api/app/links', {
       method: 'POST',
-      body: { destinationUrl: url.trim(), title: opts.title || undefined, priceIdr: opts.priceIdr || undefined, imageUrl: opts.imageUrl || undefined, imageSourceUrl: opts.imageSourceUrl || undefined, showInBio: opts.showInBio }
+      body: { destinationUrl: url.trim(), title: opts.title || undefined, priceIdr: opts.priceIdr || undefined, imageUrl: opts.imageUrl || undefined, imageSourceUrl: opts.imageSourceUrl || undefined, showInBio: opts.showInBio, allowDuplicate: opts.allowDuplicate || undefined }
     })
     moments.celebrate('firstLinkAdded')
     return result
+  }
+
+  /** The existing product when POST /api/app/links refused a duplicate (409 `duplicate_link`), else null. */
+  function duplicateOf(caught: unknown): LinkRow | null {
+    const data = (caught as { data?: { data?: { reason?: string, link?: LinkRow } } })?.data?.data
+    return data?.reason === 'duplicate_link' && data.link ? data.link : null
   }
 
   /** The autofill job fills title and photo within seconds: poll until both exist. */
@@ -55,5 +61,5 @@ export function useAddProductLink() {
     })
   }
 
-  return { create, watchFill, readClipboard, findMarketplaceUrls }
+  return { create, duplicateOf, watchFill, readClipboard, findMarketplaceUrls }
 }

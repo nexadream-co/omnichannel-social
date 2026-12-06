@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MERCHANT_META, type Merchant } from '#shared/utils/links'
+import { extractProductUrl, MERCHANT_META, type Merchant } from '#shared/utils/links'
 
 export interface LinkRow {
   id: string
@@ -12,6 +12,7 @@ export interface LinkRow {
   slug: string | null
   shortUrl: string | null
   clicks7d: number
+  health?: 'unknown' | 'ok' | 'broken'
 }
 
 definePageMeta({ layout: 'creator' })
@@ -21,7 +22,7 @@ const toast = useToast()
 const entitlements = useEntitlements()
 const undo = useUndoToast()
 const { spark, haptic } = useCelebrate()
-const { readClipboard, watchFill } = useAddProductLink()
+const { readClipboard, watchFill, duplicateOf } = useAddProductLink()
 const productPhoto = useProductPhoto()
 useHead({ title: () => t('links.title') })
 
@@ -60,8 +61,18 @@ function openAdd() {
 
 async function pasteIntoForm() {
   const text = await readClipboard()
-  if (text && /^https?:\/\//i.test(text.trim())) form.destinationUrl = text.trim()
+  // A bare link, or the link inside a shop's whole share message.
+  const found = text ? extractProductUrl(text) : null
+  if (found) form.destinationUrl = found
   else toast.add({ title: t('links.pasteNothing'), color: 'warning' })
+}
+/** Pasting a shop's whole share message keeps only its link. */
+function onFormPaste(event: ClipboardEvent) {
+  const text = event.clipboardData?.getData('text') ?? ''
+  const found = extractProductUrl(text)
+  if (!found || found === text.trim()) return
+  event.preventDefault()
+  form.destinationUrl = found
 }
 const canPaste = ref(false)
 onMounted(() => {
@@ -111,19 +122,33 @@ function onPasteDone(link: LinkRow, customIgnored: boolean) {
   fill(link.id)
 }
 
-async function save() {
+async function save(allowDuplicate = false) {
   saving.value = true
   try {
     const result = await apiFetch<{ link: LinkRow, customIgnored: boolean }>('/api/app/links', {
       method: 'POST',
-      body: { destinationUrl: form.destinationUrl.trim(), title: form.title || undefined, priceIdr: form.priceIdr || undefined, showInBio: form.showInBio, customSlug: form.customSlug || undefined }
+      body: { destinationUrl: form.destinationUrl.trim(), title: form.title || undefined, priceIdr: form.priceIdr || undefined, showInBio: form.showInBio, customSlug: form.customSlug || undefined, allowDuplicate: allowDuplicate || undefined }
     })
     open.value = false
     toast.add({ title: result.customIgnored ? t('links.customIgnored') : t('links.created'), color: result.customIgnored ? 'warning' : 'success' })
     await list.refresh()
     if (!result.link.title || !result.link.imageUrl) fill(result.link.id)
   } catch (caught) {
-    if (!entitlements.handlePlanError(caught)) toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
+    const existing = duplicateOf(caught)
+    if (existing) {
+      toast.add({
+        id: 'link-duplicate',
+        title: t('links.alreadyExists'),
+        color: 'warning',
+        icon: 'i-lucide-copy',
+        actions: [
+          { label: t('links.openExisting'), color: 'neutral', variant: 'outline', to: localePath(`/app/links/${existing.id}`) },
+          { label: t('links.addAnyway'), color: 'neutral', variant: 'ghost', onClick: () => void save(true) }
+        ]
+      })
+    } else if (!entitlements.handlePlanError(caught)) {
+      toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
+    }
   } finally {
     saving.value = false
   }
@@ -151,6 +176,36 @@ function menu(link: LinkRow) {
     { label: t('links.qr'), icon: 'i-lucide-qr-code', disabled: !link.shortUrl, onSelect: () => link.shortUrl && downloadQr(link.shortUrl, `qr-${link.slug}`) },
     { label: link.archived ? t('links.unarchive') : t('links.archive'), icon: link.archived ? 'i-lucide-archive-restore' : 'i-lucide-archive', onSelect: () => toggleArchive(link) }
   ]]
+}
+
+/** Products whose page could not be read ask for a name on the card itself; it is what Etalase and posts show. */
+const naming = reactive<Record<string, string>>({})
+const namingBusy = ref<string | null>(null)
+async function saveName(link: LinkRow) {
+  const title = naming[link.id]?.trim()
+  if (!title) return
+  namingBusy.value = link.id
+  try {
+    const updated = await apiFetch<LinkRow>(`/api/app/links/${link.id}`, { method: 'PATCH', body: { title } })
+    list.items.value = list.items.value.map(row => row.id === link.id ? { ...row, ...updated, clicks7d: row.clicks7d } : row)
+    naming[link.id] = ''
+    haptic('tick')
+    toast.add({ id: `named-${link.id}`, title: t('links.named'), icon: 'i-lucide-circle-check', color: 'success' })
+  } catch (caught) {
+    toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
+  } finally {
+    namingBusy.value = null
+  }
+}
+/** "shopee.co.id/product/123…" reads better than a full address while a product has no name. */
+function shortAddress(url: string) {
+  try {
+    const parsed = new URL(url)
+    const path = parsed.pathname.replace(/\/$/, '')
+    return parsed.host.replace(/^www\./, '') + (path.length > 24 ? `${path.slice(0, 24)}…` : path)
+  } catch {
+    return url
+  }
 }
 
 function merchantOf(link: LinkRow) {
@@ -185,17 +240,31 @@ const searching = computed(() => Boolean(list.search.value.trim()) || showArchiv
       </UDropdownMenu>
     </CommandBar>
 
-    <LinkPasteField
+    <!-- Adding is the main job here, so the paste box is its own tinted panel; searching is a quieter tool row below. -->
+    <section
       v-if="list.items.value.length || pendingUrl"
-      class="mb-4"
-      @start="onPasteStart"
-      @done="onPasteDone"
-      @fail="pendingUrl = null"
-    />
+      class="mb-5 rounded-2xl bg-primary/5 p-3 sm:p-4"
+      :aria-label="t('links.pasteTitle')"
+    >
+      <p class="mb-2 flex items-center gap-1.5 text-sm font-medium text-highlighted">
+        <UIcon
+          name="i-lucide-sparkles"
+          class="size-4 text-primary"
+        />
+        {{ t('links.pasteTitle') }}
+      </p>
+      <LinkPasteField
+        @start="onPasteStart"
+        @done="onPasteDone"
+        @fail="pendingUrl = null"
+      />
+    </section>
     <div class="flex flex-wrap gap-3 items-center mb-4">
       <UInput
         v-model="list.search.value"
         icon="i-lucide-search"
+        variant="ghost"
+        size="sm"
         :placeholder="t('links.search')"
         class="flex-1 min-w-48"
       />
@@ -298,13 +367,48 @@ const searching = computed(() => Boolean(list.search.value.trim()) || showArchiv
               size="sm"
               :label="t('links.archived')"
             />
+            <NuxtLink
+              v-if="link.health === 'broken' && !link.archived"
+              :to="localePath(`/app/links/${link.id}`)"
+              class="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/10 px-2 py-0.5 font-medium text-warning"
+            >
+              <UIcon
+                name="i-lucide-link-2-off"
+                class="size-3.5"
+              />
+              {{ t('links.broken') }}
+            </NuxtLink>
           </div>
           <NuxtLink
             :to="localePath(`/app/links/${link.id}`)"
             class="text-sm font-medium text-highlighted line-clamp-2 break-words"
           >
-            {{ link.title || link.destinationUrl }}
+            {{ link.title || shortAddress(link.destinationUrl) }}
           </NuxtLink>
+          <form
+            v-if="!link.title && !fillingIds.has(link.id) && !link.archived"
+            class="flex items-center gap-1"
+            @submit.prevent="saveName(link)"
+          >
+            <UInput
+              v-model="naming[link.id]"
+              size="sm"
+              color="warning"
+              highlight
+              :maxlength="200"
+              :placeholder="t('links.namePlaceholder')"
+              :aria-label="t('links.namePlaceholder')"
+              class="flex-1"
+            />
+            <UButton
+              type="submit"
+              size="sm"
+              icon="i-lucide-check"
+              :loading="namingBusy === link.id"
+              :disabled="!naming[link.id]?.trim()"
+              :aria-label="t('common.save')"
+            />
+          </form>
           <p class="flex items-center gap-2 text-xs text-muted">
             <span
               v-if="link.priceIdr"
@@ -384,7 +488,7 @@ const searching = computed(() => Boolean(list.search.value.trim()) || showArchiv
       :loading="saving"
       :submit-label="t('links.add')"
       :busy-label="t('busy.adding')"
-      @submit="save"
+      @submit="save()"
     >
       <div class="space-y-4">
         <UFormField
@@ -400,6 +504,7 @@ const searching = computed(() => Boolean(list.search.value.trim()) || showArchiv
             class="w-full"
             size="lg"
             autofocus
+            @paste="onFormPaste"
           >
             <template
               v-if="canPaste && !form.destinationUrl"

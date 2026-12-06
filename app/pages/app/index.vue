@@ -18,7 +18,9 @@ const profile = computed(() => auth.profile.value)
 const stepCount = ONBOARDING_STEPS.length
 const doneCount = computed(() => ONBOARDING_STEPS.filter(step => profile.value?.onboarding[step.key]).length)
 const allDone = computed(() => doneCount.value === stepCount)
-const showChecklist = computed(() => Boolean(profile.value && !profile.value.onboarding.dismissed && !allDone.value))
+// Set while the "Sembunyikan panduan" toast can still be undone.
+const hiddenLocally = ref(false)
+const showChecklist = computed(() => Boolean(profile.value && !profile.value.onboarding.dismissed && !allDone.value && !hiddenLocally.value))
 // The whole checklist is hidden once it is done; a chip stays for a day so the win is not missed.
 const showDoneChip = computed(() => {
   const finished = at('checklistComplete')
@@ -105,11 +107,23 @@ onMounted(() => {
   moments.show('welcome', { params: { name } })
 })
 
-const { confirm } = useConfirmDialog()
+// Hiding the guide happens at once, with "Urungkan" instead of a "Yakin?" dialog first.
+const undo = useUndoToast()
 async function dismiss() {
-  if (!(await confirm({ title: t('home.dismiss'), description: t('home.dismissConfirm') }))) return
-  await apiFetch('/api/app/onboarding/dismiss', { method: 'POST' })
-  await auth.fetchProfile()
+  await undo.run({
+    title: t('home.dismissed'),
+    description: t('home.dismissedHint'),
+    apply: () => {
+      hiddenLocally.value = true
+    },
+    rollback: () => {
+      hiddenLocally.value = false
+    },
+    commit: async () => {
+      await apiFetch('/api/app/onboarding/dismiss', { method: 'POST' })
+      await auth.fetchProfile()
+    }
+  })
 }
 </script>
 
@@ -138,6 +152,7 @@ async function dismiss() {
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
       <div class="space-y-6 min-w-0">
+        <InstallHint v-if="profile && !showChecklist" />
         <UCard v-if="showChecklist">
           <template #header>
             <div class="space-y-2">

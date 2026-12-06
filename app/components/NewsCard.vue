@@ -81,7 +81,7 @@ const when = (item: NewsItem) => formatRelative(item.publishedAt ?? item.firstSe
             v-for="option in ranges"
             :key="option.value"
             type="button"
-            class="rounded-full px-2.5 py-1 font-medium motion-safe:transition-colors"
+            class="tap-target rounded-full px-2.5 py-1 font-medium motion-safe:transition-colors"
             :class="range === option.value ? 'bg-default text-highlighted shadow-sm' : 'text-muted hover:text-default'"
             :aria-pressed="range === option.value"
             @click="range = option.value"

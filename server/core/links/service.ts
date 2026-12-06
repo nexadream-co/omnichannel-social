@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { and, count, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { AUTO_SLUG_LENGTH, detectMerchant, hostAllowed, SLUG_PATTERN } from '../../../shared/utils/links'
 import { assertAbility, type WorkspaceContext } from '../context'
@@ -42,7 +42,9 @@ export const linkSchema = z.object({
   priceIdr: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
   tags: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
   customSlug: z.string().trim().optional(),
-  showInBio: z.boolean().default(true) // "Tampil di Etalase" is on by default (docs/SCREENS.md #21)
+  showInBio: z.boolean().default(true), // "Tampil di Etalase" is on by default (docs/SCREENS.md #21)
+  // The creator saw "Link ini sudah ada" and chose to add it again anyway.
+  allowDuplicate: z.boolean().optional()
 })
 
 /** Saved destinations are checked when saved, never at redirect time (docs/blueprint/14 §5). */
@@ -77,8 +79,19 @@ export function toLinkView(row: typeof links.$inferSelect, short: { slug: string
   return {
     id: row.id, destinationUrl: row.destinationUrl, merchant: row.merchant, title: row.title, imageUrl: row.imageUrl,
     priceIdr: row.priceIdr, tags: row.tags, archived: row.archived, createdAt: row.createdAt,
-    slug: short?.slug ?? null, shortUrl: short ? shortUrl(short.slug) : null, clicks7d
+    slug: short?.slug ?? null, shortUrl: short ? shortUrl(short.slug) : null, clicks7d,
+    health: row.health
   }
+}
+
+/** The workspace's product with exactly this destination (archived ones too, newest first), as a link view. */
+export async function findExistingLink(ctx: WorkspaceContext, destinationUrl: string) {
+  const [row] = await ctx.db.select().from(links)
+    .where(and(eq(links.workspaceId, ctx.workspaceId), eq(links.destinationUrl, destinationUrl.trim())))
+    .orderBy(asc(links.archived), desc(links.createdAt)).limit(1)
+  if (!row) return null
+  const [short] = await ctx.db.select({ slug: shortLinks.slug }).from(shortLinks).where(and(eq(shortLinks.linkId, row.id), eq(shortLinks.source, 'vault'))).limit(1)
+  return toLinkView(row, short)
 }
 
 /**
@@ -90,6 +103,10 @@ export async function createLink(ctx: WorkspaceContext, input: z.infer<typeof li
   if (!options.bulk) {
     await assertRateLimit('link:create', ctx.workspaceId, 120, 3_600_000, ctx.db)
     await assertDestinationAllowed(ctx, input.destinationUrl)
+    if (!input.allowDuplicate) {
+      const existing = await findExistingLink(ctx, input.destinationUrl)
+      if (existing) throw appError(409, 'Link ini sudah ada di Link Produk.', 'CONFLICT', { reason: 'duplicate_link', link: existing })
+    }
   }
   const result = await ctx.db.transaction(async (tx) => {
     const [row] = await tx.insert(links).values({
@@ -109,14 +126,15 @@ export async function createLink(ctx: WorkspaceContext, input: z.infer<typeof li
   return result
 }
 
-export const linkPatchSchema = linkSchema.omit({ customSlug: true, showInBio: true, imageSourceUrl: true }).partial().extend({ archived: z.boolean().optional() })
+export const linkPatchSchema = linkSchema.omit({ customSlug: true, showInBio: true, imageSourceUrl: true, allowDuplicate: true }).partial().extend({ archived: z.boolean().optional() })
 
 export async function updateLink(ctx: WorkspaceContext, id: string, input: z.infer<typeof linkPatchSchema>) {
   assertAbility(ctx, 'links.manage')
   if (input.destinationUrl) await assertDestinationAllowed(ctx, input.destinationUrl)
   const [row] = await ctx.db.update(links).set({
     ...input,
-    ...(input.destinationUrl && { merchant: detectMerchant(input.destinationUrl) }),
+    // A new destination starts unchecked: the next health run looks at it again.
+    ...(input.destinationUrl && { merchant: detectMerchant(input.destinationUrl), health: 'unknown' as const, healthCheckedAt: null }),
     updatedAt: new Date()
   }).where(and(eq(links.id, id), eq(links.workspaceId, ctx.workspaceId))).returning()
   if (!row) throw appError(404, 'Link tidak ditemukan.', 'NOT_FOUND')

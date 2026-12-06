@@ -4,6 +4,7 @@ import { assertAbility, type WorkspaceContext } from '../context'
 import { safeFetch } from '../net/safe-fetch'
 import { unfurlHtml } from '../net/unfurl'
 import { assertRateLimit } from '../rate-limit'
+import { findExistingLink } from './service'
 
 export const linkPreviewSchema = z.object({
   url: z.url({ protocol: /^https$/, error: 'Tempel link produk yang diawali https://' }).max(2000)
@@ -18,7 +19,8 @@ export const linkPreviewSchema = z.object({
 export async function previewLink(ctx: WorkspaceContext, input: z.infer<typeof linkPreviewSchema>) {
   assertAbility(ctx, 'links.manage')
   await assertRateLimit('link:preview', ctx.workspaceId, 300, 3_600_000, ctx.db)
-  const base = { url: input.url, host: new URL(input.url).hostname.replace(/^www\./, ''), merchant: detectMerchant(input.url) }
+  // `existing`: the same link is already a product, so the card can say so before a duplicate is made.
+  const base = { url: input.url, host: new URL(input.url).hostname.replace(/^www\./, ''), merchant: detectMerchant(input.url), existing: await findExistingLink(ctx, input.url) }
   try {
     // Shorter than the autofill's 5 s: the creator is watching, and the autofill tries again after saving.
     const page = await safeFetch(input.url, { maxBytes: 2 * 1024 * 1024, timeoutMs: 3_000 })

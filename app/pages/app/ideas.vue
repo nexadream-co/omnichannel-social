@@ -187,7 +187,9 @@ function onDrop(event: Event) {
     class="w-full max-w-screen-2xl mx-auto"
     @planner-drop="onDrop"
   >
+    <PostsHubTabs />
     <CommandBar
+      quiet-on-phone
       :title="t('ideas.title')"
       :description="t('ideas.subtitle')"
     >

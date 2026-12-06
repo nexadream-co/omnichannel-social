@@ -583,3 +583,13 @@
   width: 3px;
   background: linear-gradient(90deg, #2a2a2e, #4a4a50, #2a2a2e);
 }
+
+/*
+ * Touch screens: Nuxt UI's xs buttons are 24px tall, too small for a thumb (composer chips, hashtag chips, card
+ * actions). On coarse pointers they get a 32px minimum height; desktop keeps the compact size.
+ */
+@media (pointer: coarse) {
+  button[data-slot="base"].text-xs,
+  a[data-slot="base"].text-xs,
+  .tap-target { min-height: 2rem; }
+}

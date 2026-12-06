@@ -66,6 +66,14 @@ const schema = z.object({
   SMTP_USER: z.string().default(''),
   SMTP_PASSWORD: z.string().default(''),
 
+  /** Telegram alerts (feature hidden while the token is empty). Webhook: POST /api/webhooks/telegram with this secret. */
+  TELEGRAM_BOT_TOKEN: z.string().default(''),
+  TELEGRAM_BOT_USERNAME: z.string().default(''),
+  TELEGRAM_WEBHOOK_SECRET: z.string().default(''),
+  /** Caption ideas through Claude; empty uses the built-in caption patterns. */
+  ANTHROPIC_API_KEY: z.string().default(''),
+  CAPTION_MODEL: z.string().default('claude-opus-5-5'),
+
   MAILPIT_URL: z.string().default(''),
   ADAPTER_MODE: z.enum(['real', 'fake']).default('real'),
   DEBUG_JOBS: bool

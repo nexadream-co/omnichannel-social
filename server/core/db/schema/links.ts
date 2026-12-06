@@ -8,6 +8,8 @@ export const linkMerchant = pgEnum('link_merchant', ['shopee', 'tokopedia', 'tik
 export const shortLinkSource = pgEnum('short_link_source', ['vault', 'post', 'bio', 'dm'])
 export const inAppBrowser = pgEnum('in_app_browser', ['ig', 'threads', 'fb', 'none'])
 export const bioItemType = pgEnum('bio_item_type', ['product', 'link', 'header', 'social'])
+/** links.health (daily check): `broken` only when the shop answers 404/410 or names the product gone. */
+export const linkHealth = pgEnum('link_health', ['unknown', 'ok', 'broken'])
 
 export const links = pgTable('links', {
   id: id(),
@@ -19,8 +21,12 @@ export const links = pgTable('links', {
   priceIdr: bigint({ mode: 'number' }),
   tags: text().array().notNull().default(sql`'{}'::text[]`),
   archived: boolean().notNull().default(false),
+  /** The highest click milestone already announced (links.milestones): 0, 10, 50, 100, 500, 1000… */
+  clickMilestone: integer().notNull().default(0),
+  health: linkHealth().notNull().default('unknown'),
+  healthCheckedAt: tstz(),
   createdAt: createdAt(), updatedAt: updatedAt()
-}, t => [unique().on(t.workspaceId, t.id), index().on(t.workspaceId, t.createdAt)])
+}, t => [unique().on(t.workspaceId, t.id), index().on(t.workspaceId, t.createdAt), index().on(t.healthCheckedAt)])
 
 export const shortLinks = pgTable('short_links', {
   id: id(),

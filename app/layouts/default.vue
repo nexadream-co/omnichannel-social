@@ -118,9 +118,9 @@ const socials = computed(() => {
 </script>
 
 <template>
-  <div class="landing-canvas min-h-dvh flex flex-col">
+  <div class="landing-canvas min-h-dvh flex flex-col overflow-x-clip">
     <header class="sticky top-0 z-40 bg-(--landing-canvas)/80 backdrop-blur-md">
-      <UContainer class="h-16 sm:h-20 flex items-center justify-between gap-4">
+      <UContainer class="h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
         <NuxtLink
           :to="localePath('/')"
           class="group flex items-center gap-2 shrink-0"
@@ -141,10 +141,11 @@ const socials = computed(() => {
         </nav>
         <div class="flex items-center gap-1">
           <LocaleSwitch />
+          <!-- On a phone the header holds only logo, language and menu: the hero and the menu both carry this button. -->
           <UButton
             v-if="signedIn"
             :to="localePath('/app')"
-            class="rounded-full px-4"
+            class="hidden sm:inline-flex rounded-full px-4"
             :label="t('landing.ctaApp')"
           />
           <template v-else>

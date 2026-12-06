@@ -216,6 +216,7 @@ useResizeObserver(railMenu, placePill)
             </div>
           </template>
           <template #right>
+            <QuickSearch />
             <NotificationMenu audience="creator" />
             <!-- Desktop: the account card sits at the bottom of the rail instead (#4). -->
             <div class="lg:hidden">

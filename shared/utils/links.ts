@@ -39,6 +39,23 @@ export function hostAllowed(url: string, allowlist: string[]): boolean {
 }
 
 /**
+ * The product link inside anything a creator pastes: a bare URL, or a whole share message such as
+ * "Cek produk ini di Shopee! Serum Vitamin C cuma Rp49.000 https://s.shopee.co.id/abc". A marketplace link wins
+ * over any other link in the text; trailing punctuation is trimmed. Null when the text holds no https link.
+ */
+export function extractProductUrl(text: string): string | null {
+  const found = (text.match(/https:\/\/[^\s<>"'\u3000]+/gi) ?? []).map(url => url.replace(/[.,;:!?)\]}»”’]+$/, ''))
+  const valid = found.filter((url) => {
+    try {
+      return Boolean(new URL(url))
+    } catch {
+      return false
+    }
+  })
+  return valid.find(url => detectMerchant(url) !== 'other') ?? valid[0] ?? null
+}
+
+/**
  * The product name some shops put in the link itself ("…/ddailylife-lemari-plastik-1733843815370622331"),
  * for when the shop page cannot be read. Null for short links and ID-only paths.
  */
@@ -70,4 +87,14 @@ export function titleFromUrl(url: string): string | null {
   words = words.replace(/(?<!\d)-|-(?!\d)/g, ' ').replace(/\s+/g, ' ').trim()
   if (words.length < 3 || !/\p{L}/u.test(words)) return null
   return words.replace(/(^|\s)(\p{Ll})/gu, (_m, space: string, letter: string) => space + letter.toUpperCase()).slice(0, 200)
+}
+
+/** Click counts worth a small celebration (links.milestones). */
+export const CLICK_MILESTONES = [10, 50, 100, 500, 1000, 5000, 10000] as const
+
+/** The highest milestone at or below `clicks`, or 0. */
+export function milestoneFor(clicks: number): number {
+  let reached = 0
+  for (const milestone of CLICK_MILESTONES) if (clicks >= milestone) reached = milestone
+  return reached
 }

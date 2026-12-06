@@ -27,6 +27,10 @@ export const QUEUES = {
   'publish.poll': queue('publish.poll', { maxAttempts: 4, concurrency: 10 }),
   'publish.reconcile': queue('publish.reconcile', { maxAttempts: 4, concurrency: 5 }),
   'links.unfurl': queue('links.unfurl', { maxAttempts: 2, concurrency: 3 }),
+  'accounts.avatar': queue('accounts.avatar', { maxAttempts: 3, concurrency: 3 }),
+  'links.milestones': queue('links.milestones', { maxAttempts: 2, leaseSeconds: 300, expectedMs: 30_000, concurrency: 1 }),
+  'links.health': queue('links.health', { maxAttempts: 1, leaseSeconds: 120, expectedMs: 30_000, concurrency: 1 }),
+  'telegram.send': queue('telegram.send', { maxAttempts: 4, concurrency: 5 }),
   'webhook.meta': queue('webhook.meta', { maxAttempts: 5, concurrency: 10 }),
   // A DM is never blindly retried: the worker claims the event first, so retries only re-check and defer.
   'dm.send': queue('dm.send', { maxAttempts: 3, concurrency: 10 }),

@@ -142,6 +142,10 @@ Full behaviour in `../ARCHITECTURE.md` §8–§10. Summary:
 | `insights.sync` | "Sinkronkan" on the post list (one per workspace per 5 min) | 1 | Same as `insights.daily` for one workspace, without the once-a-day skip; re-checks posts marked deleted |
 | `planner.weekly` / `planner.reminders` | schedules (§3.6) | 1 | Bell-only planner reminders; pages of 200 workspaces re-enqueued with a cursor; a slot older than 3 h (deploy-day catch-up, ticks down) is skipped; dedupe keys make doubled runs harmless |
 | `links.unfurl` | kick after a product URL is pasted | 3 | `safe-fetch` the marketplace page, store title, price and image |
+| `accounts.avatar` | enqueued when an account connects, and by `token.refresh.one` for accounts still on a platform photo URL | 3 | copy the profile photo into storage (platform URLs expire); clear it when the platform no longer serves it |
+| `links.milestones` | schedule `17 * * * *` | 2 | bell notification when a product passes 10, 50, 100, 500, 1000, 5000 or 10000 human clicks; `links.click_milestone` keeps the highest one announced |
+| `links.health` | schedule `41 * * * *` | 1 | open up to 30 product links (6 at a time) not checked in 24 h; mark `broken` only on a 404/410 from the shop and notify once |
+| `telegram.send` | enqueued after a warning or error bell notification for a person with a linked Telegram chat | 4 | send the alert through the bot; a chat that blocked the bot is unlinked |
 | `email.send` | on demand (seam, `11` §5) | 5 | Resend; failures logged, never thrown into the caller |
 
 `clicks.rollup` and `clicks.partitions` are not v1 (`../ARCHITECTURE.md` §19).

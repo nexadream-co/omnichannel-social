@@ -47,3 +47,18 @@ export const verifications = pgTable('verifications', {
   expiresAt: tstz().notNull(),
   createdAt: createdAt(), updatedAt: updatedAt()
 }, t => [index().on(t.identifier), index().on(t.expiresAt)])
+
+/**
+ * A creator's Telegram chat for urgent alerts (failed post, account to reconnect). Per person, not per workspace:
+ * it follows the user into every workspace they own. While `chatId` is null the row only holds the one-time
+ * `linkToken` the bot's /start deep link carries (expires in 15 minutes).
+ */
+export const userTelegram = pgTable('user_telegram', {
+  userId: text().primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  chatId: text(),
+  username: text(),
+  linkToken: text(),
+  linkTokenExpiresAt: tstz(),
+  linkedAt: tstz(),
+  createdAt: createdAt(), updatedAt: updatedAt()
+}, t => [uniqueIndex('user_telegram_link_token_idx').on(t.linkToken)])

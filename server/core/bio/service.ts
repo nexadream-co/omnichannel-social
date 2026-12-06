@@ -221,8 +221,11 @@ export async function getPublicBio(handle: string, db: Executor = getDb()) {
     categories,
     items: items.filter(({ link, item }) => item.type !== 'product' || (link && !link.archived)).map(({ item, link, slug }) => ({
       id: item.id, categoryId: item.categoryId, pinned: item.pinned, badge: item.badge,
-      title: item.title ?? link?.title ?? 'Produk', imageUrl: item.imageUrl ?? link?.imageUrl ?? null, priceIdr: link?.priceIdr ?? null, merchant: link?.merchant ?? 'other',
+      title: item.title ?? link?.title ?? null, imageUrl: item.imageUrl ?? link?.imageUrl ?? null, priceIdr: link?.priceIdr ?? null, merchant: link?.merchant ?? 'other',
       url: slug ? shortUrl(slug) : null
-    })).filter(item => item.url)
+    }))
+      // A product whose details could not be read has no name yet: it waits until the creator names it, so
+      // followers never see a row of identical "Produk" cards. The editor says how many are waiting.
+      .filter((item): item is typeof item & { title: string, url: string } => Boolean(item.url && item.title))
   }
 }

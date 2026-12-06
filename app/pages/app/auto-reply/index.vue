@@ -21,7 +21,7 @@ definePageMeta({ layout: 'creator' })
 const { t } = useI18n()
 const localePath = useLocalePath()
 const toast = useToast()
-const { confirm } = useConfirmDialog()
+const undo = useUndoToast()
 const entitlements = useEntitlements()
 const { spark, haptic } = useCelebrate()
 const moments = useMoments()
@@ -62,11 +62,20 @@ async function toggle(rule: RuleRow, active: boolean) {
   }
 }
 
+/** Gone at once, with "Urungkan" for a few seconds: the delete is sent only when the toast closes. */
 async function remove(rule: RuleRow) {
-  if (!await confirm({ title: rule.name, description: t('autoReply.deleteConfirm'), confirmLabel: t('common.remove'), color: 'error' })) return
-  await apiFetch(`/api/app/autoreply/rules/${rule.id}`, { method: 'DELETE' })
-  toast.add({ title: t('autoReply.deleted'), color: 'success' })
-  await load()
+  const snapshot = rules.value ?? []
+  await undo.run({
+    title: t('autoReply.deleted'),
+    description: rule.name,
+    apply: () => {
+      rules.value = snapshot.filter(item => item.id !== rule.id)
+    },
+    rollback: () => {
+      rules.value = snapshot
+    },
+    commit: () => apiFetch(`/api/app/autoreply/rules/${rule.id}`, { method: 'DELETE' })
+  })
 }
 </script>
 

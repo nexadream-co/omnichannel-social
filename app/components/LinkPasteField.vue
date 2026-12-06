@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDebounceFn } from '@vueuse/core'
-import { MERCHANT_META, type Merchant } from '#shared/utils/links'
+import { extractProductUrl, MERCHANT_META, type Merchant } from '#shared/utils/links'
 import type { LinkRow } from '~/pages/app/links/index.vue'
 
 /**
@@ -18,10 +18,11 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const toast = useToast()
 const entitlements = useEntitlements()
-const { create, readClipboard } = useAddProductLink()
+const { create, duplicateOf, readClipboard } = useAddProductLink()
+const localePath = useLocalePath()
 const productPhoto = useProductPhoto()
 
-interface Preview { url: string, host: string, merchant: Merchant, title: string | null, titleGuessed: boolean, imageUrl: string | null, priceIdr: number | null }
+interface Preview { url: string, host: string, merchant: Merchant, title: string | null, titleGuessed: boolean, imageUrl: string | null, priceIdr: number | null, existing: LinkRow | null }
 
 const url = ref('')
 const busy = ref(false)
@@ -35,9 +36,10 @@ onMounted(() => {
   canPaste.value = typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function'
 })
 
+/** The link in what was typed or pasted: a bare URL, or the one inside a shop's share message. */
 function asUrl(raw: string): string | null {
-  const value = raw.trim()
-  if (!/^https?:\/\/\S+$/i.test(value)) return null
+  const value = /^https?:\/\/\S+$/i.test(raw.trim()) ? raw.trim() : extractProductUrl(raw)
+  if (!value) return null
   try {
     return new URL(value).href
   } catch {
@@ -100,6 +102,8 @@ async function add(raw: string) {
   try {
     const result = await create(valid, {
       showInBio: props.showInBio ?? true,
+      // The card already said "sudah ada" and the button read "Tetap tambah".
+      allowDuplicate: Boolean(found?.existing),
       // A name guessed from the link is left to the autofill, which keeps the shop's real title if it finds one.
       title: found && !found.titleGuessed ? found.title ?? undefined : undefined,
       priceIdr: found?.priceIdr ?? undefined,
@@ -110,7 +114,14 @@ async function add(raw: string) {
     emit('done', result.link, result.customIgnored)
   } catch (caught) {
     emit('fail')
-    if (!entitlements.handlePlanError(caught)) toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
+    const existing = duplicateOf(caught)
+    if (existing) {
+      // Added before the preview arrived: show the card's "sudah ada" state now, with "Tetap tambah" one tap away.
+      preview.value = { url: valid, host: new URL(valid).hostname.replace(/^www\./, ''), merchant: existing.merchant, title: existing.title, titleGuessed: false, imageUrl: existing.imageUrl, priceIdr: existing.priceIdr, existing }
+      previewFor = valid
+    } else if (!entitlements.handlePlanError(caught)) {
+      toast.add({ title: extractErrorMessage(caught, t('authError.generic')), color: 'error' })
+    }
   } finally {
     busy.value = false
   }
@@ -118,20 +129,22 @@ async function add(raw: string) {
 
 function onPaste(event: ClipboardEvent) {
   const text = event.clipboardData?.getData('text') ?? ''
-  if (!asUrl(text)) return
+  const found = asUrl(text)
+  if (!found) return
   event.preventDefault()
-  url.value = text.trim()
-  void loadPreview(text)
+  url.value = found
+  void loadPreview(found)
 }
 
 async function pasteFromClipboard() {
   const text = await readClipboard()
-  if (!text || !asUrl(text)) {
+  const found = text ? asUrl(text) : null
+  if (!found) {
     toast.add({ title: t('links.pasteNothing'), color: 'warning' })
     return
   }
-  url.value = text.trim()
-  void loadPreview(text)
+  url.value = found
+  void loadPreview(found)
 }
 </script>
 
@@ -176,6 +189,18 @@ async function pasteFromClipboard() {
         >
           {{ t('links.previewNoPhoto') }}
         </p>
+        <p
+          v-if="preview!.existing"
+          class="flex flex-wrap items-center gap-x-2 text-xs font-medium text-warning"
+        >
+          {{ t('links.alreadyExists') }}
+          <ULink
+            :to="localePath(`/app/links/${preview!.existing.id}`)"
+            class="text-primary underline-offset-2 hover:underline"
+          >
+            {{ t('links.openExisting') }}
+          </ULink>
+        </p>
         <p class="text-xs text-muted truncate">
           <span
             v-if="preview!.merchant !== 'other'"
@@ -215,7 +240,9 @@ async function pasteFromClipboard() {
         icon="i-lucide-plus"
         :loading="busy"
         :disabled="uploadingPhoto"
-        :label="t('links.addShort')"
+        :color="preview?.existing && preview.url === asUrl(url) ? 'neutral' : 'primary'"
+        :variant="preview?.existing && preview.url === asUrl(url) ? 'soft' : 'solid'"
+        :label="preview?.existing && preview.url === asUrl(url) ? t('links.addAnyway') : t('links.addShort')"
         :size="compact ? 'md' : 'lg'"
       />
       <UButton

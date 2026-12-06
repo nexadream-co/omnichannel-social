@@ -31,6 +31,15 @@ export function suggestedSlot(tz: string, now: Date = new Date()): { date: strin
   return { date: tomorrow.date, time: '12:00' }
 }
 
+/** The next time the clock shows `time` with at least 30 minutes to spare: today, else tomorrow. */
+export function nextOccurrence(time: string, tz: string, now: Date = new Date()): { date: string, time: string } {
+  const local = zonedParts(now, tz)
+  const [h, m] = local.time.split(':').map(Number) as [number, number]
+  const [th, tm] = time.split(':').map(Number) as [number, number]
+  if (th * 60 + tm - (h * 60 + m) >= 30) return { date: local.date, time }
+  return { date: zonedParts(new Date(now.getTime() + 86_400_000), tz).date, time }
+}
+
 /** Calendar-date arithmetic on 'YYYY-MM-DD' strings (UTC math is safe: no time of day is involved). */
 function addDaysTo(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10)

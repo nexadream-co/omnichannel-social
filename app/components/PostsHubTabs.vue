@@ -2,7 +2,7 @@
 import { CREATOR_NAV } from '#shared/utils/menus'
 
 /**
- * The tabs of Postingan, one entry in the menu: Kalender, Semua postingan, Galeri Media, Template. Each tab is its own page
+ * The tabs of Postingan, one entry in the menu: Kalender, Ide, Semua postingan, Galeri Media, Template. Each tab is its own page
  * (and address), so links such as /app/posts?tab=failed keep working. The pages differ in width, so the row is centred
  * (every page container is centred too) and doesn't jump between tabs.
  */
@@ -11,10 +11,10 @@ const localePath = useLocalePath()
 const route = useRoute()
 const auth = useCreatorAuth()
 
-const LABEL: Record<string, string> = { calendar: 'nav.hubCalendar', posts: 'nav.hubList', media: 'nav.media', templates: 'nav.templates' }
-// Phone: four equal tabs need short labels.
+const LABEL: Record<string, string> = { calendar: 'nav.hubCalendar', ideas: 'nav.ideas', posts: 'nav.hubList', media: 'nav.media', templates: 'nav.templates' }
+// Phone: five equal tabs need short labels.
 const SHORT: Record<string, string> = { posts: 'nav.hubListShort', media: 'nav.hubMediaShort' }
-const ICON: Record<string, string> = { calendar: 'i-lucide-calendar-days', posts: 'i-lucide-list', media: 'i-lucide-images', templates: 'i-lucide-bookmark' }
+const ICON: Record<string, string> = { calendar: 'i-lucide-calendar-days', ideas: 'i-lucide-lightbulb', posts: 'i-lucide-list', media: 'i-lucide-images', templates: 'i-lucide-bookmark' }
 const tabs = computed(() => CREATOR_NAV
   .filter(item => (item.key === 'calendar' || item.hub === 'calendar') && (!item.ability || auth.hasAbility(item.ability)))
   .map(item => ({ key: item.key, to: localePath(item.to), label: t(LABEL[item.key] ?? item.labelKey), short: t(SHORT[item.key] ?? LABEL[item.key] ?? item.labelKey), icon: ICON[item.key] ?? item.icon })))
