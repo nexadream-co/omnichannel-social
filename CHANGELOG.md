@@ -7,6 +7,7 @@ office (`/admin/changelog` renders this file).
 
 ## 0.1.0 (Draft)
 
+- **Cool light palette.** In light mode the creator console and the public pages sit on a cool grey canvas (`#f1f4f8`) instead of warm oat, with slate neutrals, cool surface and border tints, and a blue-grey card shadow. Dark mode keeps its surfaces.
 - **UX audit fixes (creator app).**
   - Icons ship in the client bundle (`icon.clientBundle` scans `app/` and `shared/`), so menu and button icons no longer pop in after the page.
   - Buat Postingan: the "fix this first" toast names the first problem and scrolls to it (the media uploader or the problem list), with one toast at a time instead of a stack. Pasting a shop link that is already saved reuses its short link instead of failing. On phones the sticky bar's time label wraps instead of overflowing.
