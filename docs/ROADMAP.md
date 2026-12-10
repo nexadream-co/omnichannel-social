@@ -28,7 +28,7 @@ The critical path is Meta: **Business Verification → App Review → Access Ver
 ### Public API (post-v1)
 
 Creators make their own keys and schedule posts or upload media from scripts and tools (n8n, Make, Zapier, spreadsheets).
-Not built in v1; this is the agreed outline, to be designed in full before work starts.
+**Version 1 built 2026-12-10** at the user's request ("implementasi API dan MCP untuk user"); see `ARCHITECTURE.md` §18.1. Built: owner-made keys (no scopes yet: a key acts as its member with that member's current role), plan feature `apiAccess` (Kreator, Pro), 120 requests/min per key, `/api/v1` for accounts, posts, product links and media, and an MCP server at `/api/mcp` with the same operations. Still open from this outline: scopes, statistics endpoints and a public reference page.
 
 - **Keys.** Settings › "Akses aplikasi lain" (no "API" wording on the newcomer path; the page itself may say API for those
   who look for it). Owner / admin creates a named key with scopes (`posts:write`, `media:write`, `links:write`,

@@ -6,6 +6,7 @@ export const WORKSPACE_ABILITIES = [
   'account.manage',
   'team.manage',
   'activity.read',
+  'api.manage',
   'accounts.manage',
   'posts.read',
   'posts.write',

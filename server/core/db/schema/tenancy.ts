@@ -57,3 +57,19 @@ export const trialClaims = pgTable('trial_claims', {
   workspaceId: text().notNull().unique().references(() => workspaces.id),
   createdAt: createdAt()
 })
+
+/**
+ * Personal keys for /api/v1 and /api/mcp. Only the SHA-256 of the key is stored; the key is shown once. A key acts as
+ * the member who made it, with that member's current role, so removing or demoting them limits the key the same way.
+ */
+export const apiKeys = pgTable('api_keys', {
+  id: id(),
+  workspaceId: text().notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
+  userId: text().notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: text().notNull(),
+  keyHash: text().notNull().unique(),
+  keyHint: text().notNull(), // the last 4 characters, so a key can be recognised in the list
+  lastUsedAt: tstz(),
+  revokedAt: tstz(),
+  createdAt: createdAt()
+}, t => [index().on(t.workspaceId)])

@@ -12,7 +12,7 @@ export function useAuthOptions() {
     if (!pending.value) {
       pending.value = true
       try {
-        options.value = await $fetch<AuthOptions>('/api/public/auth-options')
+        options.value = await apiFetch<AuthOptions>('/api/public/auth-options')
       } catch {
         options.value = { providers: [], turnstileSiteKey: '' }
       } finally {

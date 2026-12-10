@@ -6,7 +6,7 @@ export function usePublicSession() {
   const signedIn = useState<boolean>('public:signedIn', () => false)
 
   async function check(): Promise<void> {
-    const res = await $fetch<{ signedIn: boolean }>('/api/public/session').catch(() => null)
+    const res = await apiFetch<{ signedIn: boolean }>('/api/public/session').catch(() => null)
     signedIn.value = Boolean(res?.signedIn)
   }
 

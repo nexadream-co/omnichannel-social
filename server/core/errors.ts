@@ -18,6 +18,8 @@ export type ErrorCode
     | 'CAPTCHA_FAILED'
     | 'SERVICE_UNAVAILABLE'
     | 'SERVER_ERROR'
+    | 'INVALID_API_KEY'
+    | 'API_KEY_LIMIT'
 
 /** createError({ statusCode, statusMessage: '<Bahasa sentence>', data: { code } }) — docs/blueprint/12 §4. */
 export function appError(statusCode: number, statusMessage: string, code: ErrorCode, data: Record<string, unknown> = {}) {

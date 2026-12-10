@@ -76,7 +76,8 @@
     "settingsGeneral": "Umum",
     "autoReplyRules": "Aturan",
     "autoReplyActivity": "Aktivitas",
-    "postsSection": "Pindah halaman Postingan"
+    "postsSection": "Pindah halaman Postingan",
+    "developer": "API & MCP"
   },
   "auth": {
     "email": "Email",
@@ -2008,7 +2009,8 @@
       "teamAccess": "Akses tim",
       "activityLog": "Log aktivitas",
       "prioritySupport": "Dukungan prioritas",
-      "csvImportExport": "Impor & ekspor CSV"
+      "csvImportExport": "Impor & ekspor CSV",
+      "apiAccess": "API & MCP"
     }
   },
   "help": {
@@ -2453,5 +2455,53 @@
   },
   "lockedFeature": {
     "askOwner": "Minta pemilik akun untuk upgrade paket."
+  },
+  "developer": {
+    "title": "API & MCP",
+    "subtitle": "Sambungkan Socialz.id ke asisten AI (Claude, ChatGPT, Cursor) atau aplikasi otomatisasi seperti Zapier dan n8n.",
+    "locked": "API & MCP ada di paket Kreator",
+    "lockedBody": "Buat jadwal postingan dan link produk langsung dari asisten AI atau aplikasi lain.",
+    "point1": "Minta asisten AI: \"jadwalkan postingan ini besok jam 7 malam\".",
+    "point2": "Sambungkan ke Zapier, n8n atau aplikasimu sendiri.",
+    "keysTitle": "Kunci akses",
+    "keysHint": "Kunci bekerja atas namamu, dengan aksesmu. Simpan seperti kata sandi.",
+    "create": "Buat kunci",
+    "createHint": "Beri nama supaya kamu ingat kunci ini dipakai di mana.",
+    "nameLabel": "Nama kunci",
+    "namePlaceholder": "Misalnya: Claude di laptop",
+    "defaultName": "Kunci baru",
+    "createdTitle": "Kunci sudah dibuat",
+    "createdBody": "Salin sekarang. Kunci ini hanya ditampilkan sekali; kalau hilang, buat kunci baru.",
+    "copyConfig": "Salin pengaturan asisten AI",
+    "done": "Sudah saya simpan",
+    "empty": "Belum ada kunci. Buat satu untuk mulai.",
+    "madeBy": "Dibuat {name}, {when}",
+    "lastUsed": "terakhir dipakai {when}",
+    "neverUsed": "belum pernah dipakai",
+    "revoke": "Cabut",
+    "revokeTitle": "Cabut kunci \"{name}\"?",
+    "revokeBody": "Aplikasi yang memakai kunci ini langsung berhenti terhubung.",
+    "revoked": "Kunci dicabut",
+    "mcpTitle": "Asisten AI (MCP)",
+    "mcpHint": "Tempel alamat ini di asisten AI yang mendukung MCP, lalu isi kunci akses sebagai Bearer token.",
+    "mcpConfig": "Contoh pengaturan (Claude Desktop, Cursor, dan lainnya):",
+    "mcpTools": "Asisten bisa melihat akun, membuat dan menghapus postingan, menambah link produk, dan mengunggah foto/video.",
+    "apiTitle": "API",
+    "apiHint": "Untuk aplikasi otomatisasi atau aplikasimu sendiri. Kirim kunci di header Authorization.",
+    "apiRules": "Maksimal 120 permintaan per menit per kunci. Batas paket (jumlah postingan, akun, penyimpanan) sama seperti di aplikasi. Jawaban dalam JSON; kesalahan berisi pesan dan kode.",
+    "endpoint": {
+      "accounts": "Daftar akun sosial",
+      "listPosts": "Daftar postingan (tab, platform, search)",
+      "createPost": "Buat, jadwalkan atau langsung posting",
+      "getPost": "Detail postingan dan status tiap akun",
+      "deletePost": "Hapus postingan",
+      "listLinks": "Daftar link produk",
+      "createLink": "Tambah link produk",
+      "listMedia": "Daftar foto & video",
+      "uploadMedia": "Mulai unggah (dapat alamat unggah)",
+      "completeMedia": "Selesaikan unggah",
+      "getMedia": "Status media"
+    },
+    "copy": "Salin"
   }
 }

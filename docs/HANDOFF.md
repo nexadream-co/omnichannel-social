@@ -70,7 +70,8 @@ The original generic blueprint the platform docs were adapted from is at `~/Down
 | Auth | Email + password and Google | Two better-auth instances: creator and staff |
 | Payments | **Nexadream Payment Hub** (no recurring; manual renewal with reminders) | Midtrans was chosen earlier, then replaced |
 | Roles | owner / editor / viewer (Pemilik / Editor / Pemantau) | Team page gated by feature `teamAccess` |
-| Mobile app | None | No `/api/v1`, API keys or push |
+| Mobile app | None | No push |
+| API & MCP (2026-12-10) | Owner-made keys at Pengaturan → API & MCP (plan feature `apiAccess`: Kreator, Pro); `/api/v1` REST and a stateless MCP server at `/api/mcp` serve one list of operations (`server/core/api/operations.ts`) | A key acts as the member who made it with their current role; only the hash is stored. No scopes or statistics endpoints yet (`ARCHITECTURE` §18.1) |
 | UI language | Bahasa Indonesia default + English | `@nuxtjs/i18n` `prefix_except_default` |
 | Plans | Gratis; Kreator Rp49.000/mo, 14-day trial; Pro Rp99.000/mo seeded inactive | Values in `docs/blueprint/06` §2 (draft prices incl. PPN) |
 | Company / domains | The user has a PT/CV (Meta Business Verification can start) and owns an app domain + short domain | Short domain name not shared yet |

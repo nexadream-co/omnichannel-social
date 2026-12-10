@@ -48,6 +48,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'system.job_run': 'Pekerjaan dijalankan manual',
   'system.cron_update': 'Jadwal cron diubah',
   'system.job_retry': 'Pekerjaan gagal dicoba lagi',
+  'api_key.create': 'Kunci API dibuat',
+  'api_key.revoke': 'Kunci API dicabut',
   'team.invite': 'Anggota tim diundang',
   'team.invite_accept': 'Undangan tim diterima',
   'team.invite_revoke': 'Undangan tim dibatalkan',

@@ -144,7 +144,8 @@ export const CREATOR_NAV: CreatorNavItem[] = [
   { key: 'team', labelKey: 'nav.team', to: '/app/team', icon: 'i-lucide-users', ability: 'team.manage', feature: 'teamAccess', group: 'workspace' },
   { key: 'billing', labelKey: 'nav.billing', to: '/app/billing', icon: 'i-lucide-credit-card', ability: 'billing.manage', group: 'workspace' },
   { key: 'settings', labelKey: 'nav.settingsGeneral', to: '/app/settings', icon: 'i-lucide-sliders-horizontal', ability: 'settings.manage', group: 'workspace' },
-  { key: 'activity', labelKey: 'nav.activity', to: '/app/activity', icon: 'i-lucide-scroll-text', ability: 'activity.read', feature: 'activityLog', group: 'workspace' }
+  { key: 'activity', labelKey: 'nav.activity', to: '/app/activity', icon: 'i-lucide-scroll-text', ability: 'activity.read', feature: 'activityLog', group: 'workspace' },
+  { key: 'developer', labelKey: 'nav.developer', to: '/app/developer', icon: 'i-lucide-plug-zap', ability: 'api.manage', feature: 'apiAccess', group: 'workspace' }
 ]
 
 /**

@@ -20,6 +20,6 @@ describe('creator nav', () => {
 
   it('every group has pages and every paid page shows a lock instead of hiding', () => {
     for (const group of CREATOR_NAV_GROUPS) expect(CREATOR_NAV.some(item => item.group === group.key)).toBe(true)
-    expect(CREATOR_NAV.filter(item => item.feature).map(item => item.key)).toEqual(expect.arrayContaining(['team', 'activity']))
+    expect(CREATOR_NAV.filter(item => item.feature).map(item => item.key)).toEqual(expect.arrayContaining(['team', 'activity', 'developer']))
   })
 })

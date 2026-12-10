@@ -76,7 +76,8 @@
     "settingsGeneral": "General",
     "autoReplyRules": "Rules",
     "autoReplyActivity": "Activity",
-    "postsSection": "Switch Posts page"
+    "postsSection": "Switch Posts page",
+    "developer": "API & MCP"
   },
   "auth": {
     "email": "Email",
@@ -2008,7 +2009,8 @@
       "teamAccess": "Team access",
       "activityLog": "Activity log",
       "prioritySupport": "Priority support",
-      "csvImportExport": "CSV import & export"
+      "csvImportExport": "CSV import & export",
+      "apiAccess": "API & MCP"
     }
   },
   "help": {
@@ -2453,5 +2455,53 @@
   },
   "lockedFeature": {
     "askOwner": "Ask the account owner to upgrade the plan."
+  },
+  "developer": {
+    "title": "API & MCP",
+    "subtitle": "Connect Socialz.id to AI assistants (Claude, ChatGPT, Cursor) or automation apps like Zapier and n8n.",
+    "locked": "API & MCP is on the Kreator plan",
+    "lockedBody": "Schedule posts and add product links straight from an AI assistant or another app.",
+    "point1": "Ask your AI assistant: \"schedule this post for 7 pm tomorrow\".",
+    "point2": "Connect Zapier, n8n or your own app.",
+    "keysTitle": "Access keys",
+    "keysHint": "A key works as you, with your access. Keep it like a password.",
+    "create": "Create key",
+    "createHint": "Name it so you remember where it is used.",
+    "nameLabel": "Key name",
+    "namePlaceholder": "For example: Claude on my laptop",
+    "defaultName": "New key",
+    "createdTitle": "Key created",
+    "createdBody": "Copy it now. It is shown only once; if you lose it, create a new one.",
+    "copyConfig": "Copy AI assistant settings",
+    "done": "I saved it",
+    "empty": "No keys yet. Create one to get started.",
+    "madeBy": "Created by {name}, {when}",
+    "lastUsed": "last used {when}",
+    "neverUsed": "never used",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke key \"{name}\"?",
+    "revokeBody": "Apps using this key stop working right away.",
+    "revoked": "Key revoked",
+    "mcpTitle": "AI assistant (MCP)",
+    "mcpHint": "Paste this address in an AI assistant that supports MCP and use the access key as a Bearer token.",
+    "mcpConfig": "Example settings (Claude Desktop, Cursor and others):",
+    "mcpTools": "The assistant can see your accounts, create and delete posts, add product links and upload photos/videos.",
+    "apiTitle": "API",
+    "apiHint": "For automation apps or your own app. Send the key in the Authorization header.",
+    "apiRules": "Up to 120 requests per minute per key. Plan limits (posts, accounts, storage) are the same as in the app. Answers are JSON; errors carry a message and a code.",
+    "endpoint": {
+      "accounts": "List social accounts",
+      "listPosts": "List posts (tab, platform, search)",
+      "createPost": "Create, schedule or post now",
+      "getPost": "A post and the status per account",
+      "deletePost": "Delete a post",
+      "listLinks": "List product links",
+      "createLink": "Add a product link",
+      "listMedia": "List photos & videos",
+      "uploadMedia": "Start an upload (get the upload address)",
+      "completeMedia": "Finish an upload",
+      "getMedia": "Media status"
+    },
+    "copy": "Copy"
   }
 }

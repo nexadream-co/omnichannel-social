@@ -129,7 +129,7 @@ Domain pages (compose, calendar, posts, links, Etalase, auto-reply, analytics, a
 ## 5. Shell — `layouts/creator.vue` → `<CreatorShell>`
 
 - **Desktop/tablet left rail** (collapsible, cookie state; `sticky h-dvh`, scrolls independently): logo, `CREATOR_NAV` items filtered by ability (minus hub tabs and workspace chrome), a prominent **"+ Buat Postingan"** button at the top, the connected social accounts under the menu (`<RailAccounts>`: avatar + platform badge, warning dot for `needs_reauth`, + to connect), rail foot = `<UpgradeRailButton>` (hidden when the plan already has every feature or the role can't buy) + help + collapse toggle.
-- **Postingan hub:** Kalender (`/app/calendar`), Semua postingan (`/app/posts`) and Galeri Media (`/app/media`) are one rail entry, with `<PostsHubTabs>` at the top of each page. Items with `hub` are tabs, not rail entries; the hub entry stays active on them.
+- **Rail groups (2026-12-10):** pages with a `group` sit in a dropdown of the rail (`CREATOR_NAV_GROUPS`): **Postingan** (Kalender, Board, Semua postingan, Galeri Media, Template), **Balas Otomatis** (Aturan, Aktivitas) and **Pengaturan** (Akun Sosial, Tim, Paket, Umum, Log aktivitas, API & MCP). A group is open while one of its pages is current; a collapsed rail shows it as a popover. Phones and tablets get `<PostsHubTabs>`, now one dropdown button ("Postingan · Kalender ▾"), on the Postingan pages; the "Lainnya" sheet lists pages under the group captions. `creatorNavMatch()` lights the longest matching address.
 - **Phone:** a **bottom nav**: Beranda, Postingan, the raised **Buat** button, Link Produk, Lainnya. "Lainnya" opens a sheet with the remaining nav and account chrome. Every core flow must work one-handed.
 - **Top bar** = account chrome only: breadcrumb (desktop), `<NotificationMenu>`, `<UserMenu>`. The user menu is fixed code (not DB), grouped under captions:
   - *Akun*: Profil, Ubah kata sandi
@@ -150,12 +150,9 @@ export interface CreatorNavItem {
   ability?: WorkspaceAbility     // hides the entry when the role lacks it
   feature?: FeatureKey           // NEVER hides; shows a lock, page opens the upgrade dialog
   bottomNav?: boolean; bottomNavCenter?: boolean
-  hub?: string                   // a tab of another entry (PostsHubTabs), not in the rail
-  workspace?: boolean            // user menu + phone "Lainnya", not the rail
+  group?: 'posts' | 'autoReply' | 'workspace' // the rail dropdown it sits in (CREATOR_NAV_GROUPS)
 }
-// Rail: Beranda · Postingan · Link Produk · Etalase · Balas Otomatis · Statistik
-// Hub tabs of Postingan: Semua postingan (/app/posts), Galeri Media (/app/media)
-// Workspace: Akun Sosial (/app/accounts), Tim (/app/team)
+// Rail: Beranda · Postingan ▾ · Link Produk · Etalase · Balas Otomatis ▾ · Statistik · Pengaturan ▾
 ```
 
 ## 6. Shared composables

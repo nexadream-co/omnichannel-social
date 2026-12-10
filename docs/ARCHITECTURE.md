@@ -684,6 +684,15 @@ The full list is in [`blueprint/01-architecture.md`](blueprint/01-architecture.m
 | Affiliate commission sync | Shopee Affiliate Open API, Involve Asia: new `affiliate_connections` + `commissions` tables and a sync job |
 | Inbox (DMs / comments) | Reuse the webhook inbox + adapters; add `conversations` and `messages` |
 
+### 18.1 Public API v1 and MCP (built 2026-12-10)
+
+- **Keys** (`api_keys`, `server/core/api-keys.ts`). Made by the owner (`api.manage`) at Pengaturan → API & MCP (`/app/developer`), plan feature `apiAccess` (Kreator, Pro; migration 0031). The key (`sz_` + 48 hex) is shown once; only its SHA-256 and last 4 characters are stored. Max 10 active keys per workspace. Create and revoke are audited (`api_key.create`, `api_key.revoke`).
+- **Who a key is.** `authenticateApiKey()` resolves the key to a `WorkspaceContext` as the member who made it, with that member's **current** role (a removed or deactivated member's keys stop working; a viewer's key can only read). Then: workspace not deleted / suspended, 120 requests per minute per key (`consumeRateLimit`, scope `api`), and the plan still has `apiAccess` (402 otherwise, so a downgrade silences keys without deleting them). `lastUsedAt` is written at most once a minute.
+- **One list of operations** (`server/core/api/operations.ts`): `list_accounts`, `list_posts`, `get_post`, `create_post`, `delete_post`, `list_product_links`, `create_product_link`, `list_media`, `get_media`, `create_media_upload`, `complete_media_upload`. Each has a zod input and calls the same core function as the console, so `workspaceId` scoping, roles, plan limits and channel validation are identical. Kicks (publish now, link autofill, media processing) go through `ctx.defer`.
+- **REST** (`server/api/v1/**`): `GET /accounts`, `GET|POST /posts`, `GET|DELETE /posts/:id`, `GET|POST /links`, `GET|POST /media`, `GET /media/:id`, `POST /media/:id/complete`. `Authorization: Bearer sz_…`; errors keep `{ statusMessage, data: { code } }`; a 401 carries `WWW-Authenticate: Bearer`. Not under `/api/app`, so the cookie CSRF origin check does not apply (no cookies are read). Media upload is two steps (presigned PUT), so bodies stay under 4 MB.
+- **MCP** (`server/api/mcp.ts`, `server/core/api/mcp.ts`): Streamable HTTP, **stateless and JSON-only** (no session id, no SSE; GET is 405), so it runs on any serverless host. Methods: `initialize` (protocol versions 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05), `ping`, `tools/list` (input schemas from `z.toJSONSchema`), `tools/call`, empty `resources/list` and `prompts/list`; notifications get 202. App errors (4xx) become tool results with `isError` and the Bahasa message so the model can correct itself; 5xx are logged and returned as a generic tool error. Batches up to 20 messages.
+- **Not yet:** scopes per key, statistics endpoints, OAuth for MCP clients that cannot send a header, a public reference page.
+
 ---
 
 ## 19. Simplicity budget: v1 vs later
