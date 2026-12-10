@@ -1007,7 +1007,20 @@
     "fixMore": "Ada {count} hal lain yang perlu diperbaiki juga.",
     "mediaFailedFix": "Ada foto atau video yang gagal diunggah. Hapus atau unggah ulang dulu.",
     "previewMediaHere": "Foto atau video tampil di sini",
-    "previewCaptionHere": "Caption-mu tampil di sini, terpotong seperti di feed."
+    "previewCaptionHere": "Caption-mu tampil di sini, terpotong seperti di feed.",
+    "steps": {
+      "media": "Akun & media",
+      "mediaHint": "Ke mana dan foto/videonya",
+      "caption": "Caption",
+      "captionHint": "Tulisan dan link produk",
+      "when": "Jadwal",
+      "whenHint": "Kapan tayang",
+      "progress": "Langkah {step} dari {total}",
+      "next": "Lanjut",
+      "back": "Kembali",
+      "needAccount": "Pilih minimal satu akun dulu.",
+      "needContent": "Tulis caption atau tambahkan foto/video dulu."
+    }
   },
   "mediaEditor": {
     "open": "Edit",

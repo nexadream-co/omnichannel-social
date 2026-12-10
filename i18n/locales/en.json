@@ -1007,7 +1007,20 @@
     "fixMore": "{count} more thing needs fixing too. | {count} more things need fixing too.",
     "mediaFailedFix": "A photo or video failed to upload. Remove it or upload it again first.",
     "previewMediaHere": "Your photo or video shows here",
-    "previewCaptionHere": "Your caption shows here, cut where the feed cuts it."
+    "previewCaptionHere": "Your caption shows here, cut where the feed cuts it.",
+    "steps": {
+      "media": "Accounts & media",
+      "mediaHint": "Where to post and the photo/video",
+      "caption": "Caption",
+      "captionHint": "Text and product links",
+      "when": "Schedule",
+      "whenHint": "When it goes live",
+      "progress": "Step {step} of {total}",
+      "next": "Next",
+      "back": "Back",
+      "needAccount": "Pick at least one account first.",
+      "needContent": "Write a caption or add a photo/video first."
+    }
   },
   "mediaEditor": {
     "open": "Edit",

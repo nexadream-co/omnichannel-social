@@ -39,7 +39,9 @@ test.describe.serial('newcomer path', () => {
     await expect(page.getByText('Toko Kreator Demo').first()).toBeVisible()
 
     await page.goto('/app/compose')
+    await page.getByRole('button', { name: 'Lanjut' }).click()
     await page.getByPlaceholder(/Tulis caption/).fill(`Postingan pertama E2E ${stamp}`)
+    await page.getByRole('button', { name: 'Lanjut' }).click()
     await page.getByRole('button', { name: 'Jadwalkan', exact: true }).click()
     // The first scheduled post is a moment: "Siap tayang!" and a sheet that says what happens next.
     await expect(page.getByText('Siap tayang!').first()).toBeVisible()

@@ -474,6 +474,23 @@ function warn(key: string) {
   return false
 }
 
+// The composer is three short steps (who and what, the words, when) so a newcomer never faces every field at once.
+const step = ref(0)
+const stepItems = computed(() => [
+  { title: t('composer.steps.media'), description: t('composer.steps.mediaHint'), icon: 'i-lucide-image' },
+  { title: t('composer.steps.caption'), description: t('composer.steps.captionHint'), icon: 'i-lucide-pen-line' },
+  { title: t('composer.steps.when'), description: t('composer.steps.whenHint'), icon: 'i-lucide-calendar-clock' }
+])
+function goStep(target: number) {
+  step.value = Math.min(Math.max(target, 0), stepItems.value.length - 1)
+  if (import.meta.client) window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+function next() {
+  if (step.value === 0 && !selected.value.length) return warn('composer.steps.needAccount')
+  if (step.value === 1 && !caption.value.trim() && !media.value.length) return warn('composer.steps.needContent')
+  goStep(step.value + 1)
+}
+
 const issueList = useTemplateRef<HTMLElement>('issueList')
 /** Names the first problem in the toast itself and brings the list of problems into view, above the action bar. */
 function warnFix() {
@@ -488,6 +505,7 @@ function warnFix() {
     color: 'warning',
     icon: 'i-lucide-circle-alert'
   })
+  step.value = first ? 2 : 0
   void nextTick(() => {
     const target = first ? issueList.value : (uploader.value as { $el?: HTMLElement } | null)?.$el
     target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -551,8 +569,20 @@ function warnFix() {
           :title="t('composer.resume.title')"
           :actions="[{ label: t('composer.resume.yes'), color: 'primary', variant: 'solid', size: 'xs', onClick: restoreDraft }, { label: t('composer.resume.no'), color: 'neutral', variant: 'outline', size: 'xs', onClick: discardDraft }]"
         />
-        <UCard>
-          <div class="space-y-5">
+        <UStepper
+          v-model="step"
+          :items="stepItems"
+          :linear="false"
+          size="sm"
+          class="w-full"
+          :ui="{ title: 'text-xs sm:text-sm', description: 'hidden sm:block' }"
+        />
+
+        <div
+          v-show="step === 0"
+          class="space-y-5"
+        >
+          <UCard>
             <div>
               <p class="text-sm font-medium mb-2">
                 {{ t('composer.accounts') }}
@@ -614,7 +644,20 @@ function warnFix() {
                 </button>
               </div>
             </div>
+          </UCard>
 
+          <MediaUploader
+            ref="uploader"
+            v-model="media"
+            :max="10"
+            card
+            paste
+            :title="t('composer.media')"
+          />
+        </div>
+
+        <UCard v-show="step === 1">
+          <div>
             <UFormField :label="t('composer.caption')">
               <UTextarea
                 ref="captionField"
@@ -721,151 +764,183 @@ function warnFix() {
           </div>
         </UCard>
 
-        <MediaUploader
-          ref="uploader"
-          v-model="media"
-          :max="10"
-          card
-          paste
-          :title="t('composer.media')"
-        />
-
-        <!-- TikTok asks every post for these choices, so they sit in plain sight, not under Opsi lanjutan. -->
-        <ComposerTikTok
-          v-for="account in tiktokAccounts"
-          :key="`tiktok-${account.id}`"
-          v-model="ensureOptions(account.id).tiktok"
-          :account-id="account.id"
-          :username="account.username"
-          :has-video="media.some(m => m.kind === 'video')"
-          :video-seconds="videoSeconds"
-          :attempted="attempted"
-        />
-
-        <ul
-          v-if="visibleIssues.length"
-          ref="issueList"
-          class="space-y-2 scroll-mb-28"
+        <div
+          v-show="step === 2"
+          class="space-y-5"
         >
-          <li
-            v-for="(issue, index) in visibleIssues"
-            :key="`c${index}`"
-          >
-            <UAlert
-              :color="issue.level === 'error' ? 'error' : 'warning'"
-              variant="subtle"
-              :icon="PLATFORM_META[issue.account.platform].icon"
-              :ui="{ icon: brandIconClass(issue.account.platform) }"
-              :title="issueText(issue)"
-              :actions="fixAction(issue)"
-            />
-          </li>
-        </ul>
-
-        <UCard>
-          <p class="text-sm font-medium mb-3">
-            {{ t('composer.when') }}
-          </p>
-          <ComposeWhen
-            v-model="slot"
-            :tz="tz"
+          <!-- TikTok asks every post for these choices, so they sit in plain sight, not under Opsi lanjutan. -->
+          <ComposerTikTok
+            v-for="account in tiktokAccounts"
+            :key="`tiktok-${account.id}`"
+            v-model="ensureOptions(account.id).tiktok"
+            :account-id="account.id"
+            :username="account.username"
+            :has-video="media.some(m => m.kind === 'video')"
+            :video-seconds="videoSeconds"
+            :attempted="attempted"
           />
-          <p
-            v-if="remaining !== null"
-            class="text-xs text-muted mt-2"
-          >
-            {{ t('composer.remaining', { count: remaining }) }}
-          </p>
-        </UCard>
 
-        <UCard>
-          <UCollapsible :unmount-on-hide="false">
-            <UButton
-              color="neutral"
-              variant="ghost"
-              block
-              class="justify-between px-0"
-              :label="t('composer.advanced')"
-              trailing-icon="i-lucide-chevron-down"
+          <ul
+            v-if="visibleIssues.length"
+            ref="issueList"
+            class="space-y-2 scroll-mb-28"
+          >
+            <li
+              v-for="(issue, index) in visibleIssues"
+              :key="`c${index}`"
+            >
+              <UAlert
+                :color="issue.level === 'error' ? 'error' : 'warning'"
+                variant="subtle"
+                :icon="PLATFORM_META[issue.account.platform].icon"
+                :ui="{ icon: brandIconClass(issue.account.platform) }"
+                :title="issueText(issue)"
+                :actions="fixAction(issue)"
+              />
+            </li>
+          </ul>
+
+          <UCard>
+            <p class="text-sm font-medium mb-3">
+              {{ t('composer.when') }}
+            </p>
+            <ComposeWhen
+              v-model="slot"
+              :tz="tz"
             />
-            <template #content>
-              <div class="space-y-6 pt-4">
-                <UFormField
-                  :label="t('planner.pillarLabel')"
-                  :description="t('planner.pillarHint')"
-                >
-                  <USelect
-                    v-model="pillar"
-                    :items="pillarItems"
-                    class="w-full sm:w-56"
-                  />
-                </UFormField>
-                <div
-                  v-for="account in selectedAccounts"
-                  :key="account.id"
-                  class="space-y-3"
-                >
-                  <p class="text-sm font-semibold flex items-center gap-2">
-                    <PlatformIcon :platform="account.platform" />
-                    {{ account.username || PLATFORM_META[account.platform].name }}
-                  </p>
-                  <UFormField :label="t('composer.format', { platform: PLATFORM_META[account.platform].name })">
+            <p
+              v-if="remaining !== null"
+              class="text-xs text-muted mt-2"
+            >
+              {{ t('composer.remaining', { count: remaining }) }}
+            </p>
+          </UCard>
+
+          <UCard>
+            <UCollapsible :unmount-on-hide="false">
+              <UButton
+                color="neutral"
+                variant="ghost"
+                block
+                class="justify-between px-0"
+                :label="t('composer.advanced')"
+                trailing-icon="i-lucide-chevron-down"
+              />
+              <template #content>
+                <div class="space-y-6 pt-4">
+                  <UFormField
+                    :label="t('planner.pillarLabel')"
+                    :description="t('planner.pillarHint')"
+                  >
                     <USelect
-                      :model-value="formatFor(account)"
-                      :items="formatOptions(account)"
+                      v-model="pillar"
+                      :items="pillarItems"
                       class="w-full sm:w-56"
-                      @update:model-value="(value: PostFormat) => ensureOptions(account.id).format = value"
                     />
                   </UFormField>
-                  <UFormField
-                    :label="t('composer.perPlatform', { platform: PLATFORM_META[account.platform].name })"
-                    :description="t('composer.perPlatformHint')"
+                  <div
+                    v-for="account in selectedAccounts"
+                    :key="account.id"
+                    class="space-y-3"
                   >
-                    <UTextarea
-                      v-model="ensureOptions(account.id).captionOverride"
-                      :rows="2"
-                      autoresize
-                      class="w-full"
-                    />
-                  </UFormField>
-                  <UFormField
-                    v-if="CHANNELS[account.platform].supportsFirstComment"
-                    :label="t('composer.firstComment')"
-                  >
-                    <UInput
-                      v-model="ensureOptions(account.id).firstComment"
-                      class="w-full"
-                    />
-                  </UFormField>
-                  <UFormField
-                    v-if="media.some(m => m.kind === 'image')"
-                    :label="t('composer.altText')"
-                  >
-                    <UInput
-                      v-model="ensureOptions(account.id).altText"
-                      class="w-full"
-                    />
-                  </UFormField>
+                    <p class="text-sm font-semibold flex items-center gap-2">
+                      <PlatformIcon :platform="account.platform" />
+                      {{ account.username || PLATFORM_META[account.platform].name }}
+                    </p>
+                    <UFormField :label="t('composer.format', { platform: PLATFORM_META[account.platform].name })">
+                      <USelect
+                        :model-value="formatFor(account)"
+                        :items="formatOptions(account)"
+                        class="w-full sm:w-56"
+                        @update:model-value="(value: PostFormat) => ensureOptions(account.id).format = value"
+                      />
+                    </UFormField>
+                    <UFormField
+                      :label="t('composer.perPlatform', { platform: PLATFORM_META[account.platform].name })"
+                      :description="t('composer.perPlatformHint')"
+                    >
+                      <UTextarea
+                        v-model="ensureOptions(account.id).captionOverride"
+                        :rows="2"
+                        autoresize
+                        class="w-full"
+                      />
+                    </UFormField>
+                    <UFormField
+                      v-if="CHANNELS[account.platform].supportsFirstComment"
+                      :label="t('composer.firstComment')"
+                    >
+                      <UInput
+                        v-model="ensureOptions(account.id).firstComment"
+                        class="w-full"
+                      />
+                    </UFormField>
+                    <UFormField
+                      v-if="media.some(m => m.kind === 'image')"
+                      :label="t('composer.altText')"
+                    >
+                      <UInput
+                        v-model="ensureOptions(account.id).altText"
+                        class="w-full"
+                      />
+                    </UFormField>
+                  </div>
                 </div>
-              </div>
-            </template>
-          </UCollapsible>
-        </UCard>
+              </template>
+            </UCollapsible>
+          </UCard>
 
-        <UCard
-          v-if="selectedAccounts.length"
-          class="lg:hidden"
+          <UCard
+            v-if="selectedAccounts.length"
+            class="lg:hidden"
+          >
+            <p class="text-sm font-medium mb-3">
+              {{ t('composer.preview') }}
+            </p>
+            <ComposerPreview
+              :entries="previewEntries"
+              :media="media"
+            />
+          </UCard>
+        </div>
+
+        <StickyActionBar
+          v-if="step < 2"
+          class="lg:bottom-4"
         >
-          <p class="text-sm font-medium mb-3">
-            {{ t('composer.preview') }}
-          </p>
-          <ComposerPreview
-            :entries="previewEntries"
-            :media="media"
+          <template #leading>
+            <span class="text-xs text-muted sm:text-sm">{{ t('composer.steps.progress', { step: step + 1, total: stepItems.length }) }}</span>
+          </template>
+          <UButton
+            v-if="step > 0"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-arrow-left"
+            :aria-label="t('composer.steps.back')"
+            @click="goStep(step - 1)"
           />
-        </UCard>
-
-        <StickyActionBar class="lg:bottom-4">
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-file-pen-line"
+            :loading="submitting === 'draft'"
+            :disabled="Boolean(submitting)"
+            :aria-label="t('composer.draft')"
+            @click="submit('draft')"
+          >
+            <span class="sm:hidden">{{ t('composer.draftShort') }}</span>
+            <span class="hidden sm:inline">{{ t('composer.draft') }}</span>
+          </UButton>
+          <UButton
+            trailing-icon="i-lucide-arrow-right"
+            :label="t('composer.steps.next')"
+            @click="next"
+          />
+        </StickyActionBar>
+        <StickyActionBar
+          v-else
+          class="lg:bottom-4"
+        >
           <template #leading>
             <!-- The time is the decision this bar confirms: on a phone it wraps to two short lines instead of "Nanti mala…". -->
             <span
@@ -879,6 +954,13 @@ function warnFix() {
               <span class="line-clamp-2 text-xs leading-tight sm:truncate sm:text-sm sm:leading-normal">{{ whenLabel }}</span>
             </span>
           </template>
+          <UButton
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-arrow-left"
+            :aria-label="t('composer.steps.back')"
+            @click="goStep(1)"
+          />
           <UDropdownMenu
             :items="moreActions"
             :content="{ align: 'end', side: 'top' }"
