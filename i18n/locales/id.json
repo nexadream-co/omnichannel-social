@@ -33,7 +33,7 @@
     "compose": "Buat Postingan",
     "calendar": "Kalender",
     "posts": "Postingan",
-    "ideas": "Ide",
+    "ideas": "Board",
     "links": "Link Produk",
     "bio": "Etalase",
     "autoReply": "Balas Otomatis",
@@ -71,7 +71,12 @@
     "templates": "Template",
     "hubListShort": "Semua",
     "hubMediaShort": "Media",
-    "version": "Socialz.id versi {version}"
+    "version": "Socialz.id versi {version}",
+    "groupWorkspace": "Pengaturan",
+    "settingsGeneral": "Umum",
+    "autoReplyRules": "Aturan",
+    "autoReplyActivity": "Aktivitas",
+    "postsSection": "Pindah halaman Postingan"
   },
   "auth": {
     "email": "Email",
@@ -1293,8 +1298,8 @@
     "prepareContent": "Siapkan konten"
   },
   "ideas": {
-    "title": "Ide konten",
-    "subtitle": "Dari ide mentah sampai tayang. Geser kartu untuk memindahkan atau mengurutkan.",
+    "title": "Board",
+    "subtitle": "Ide konten dari mentah sampai tayang. Geser kartu untuk memindahkan atau mengurutkan.",
     "archive": "Arsip",
     "archiveTitle": "Ide yang diarsipkan",
     "archiveHint": "Pulihkan ide dari menu di kartunya.",
@@ -2417,5 +2422,21 @@
     "uploadRejected": "Penyimpanan menolak file (kode {status}). Coba unggah lagi; kalau tetap gagal, hubungi kami.",
     "uploadNetwork": "Koneksi terputus saat mengunggah. Cek internetmu lalu coba lagi.",
     "processingStuck": "File terlalu lama diproses. Hapus lalu unggah lagi."
+  },
+  "activityLog": {
+    "title": "Log aktivitas",
+    "subtitle": "Siapa melakukan apa di akunmu.",
+    "subtitleDays": "Siapa melakukan apa di akunmu, {n} hari terakhir.",
+    "locked": "Log aktivitas ada di paket berbayar",
+    "lockedBody": "Lihat siapa mengubah postingan, link dan Etalase, kapan, dan dari akun siapa.",
+    "point1": "Tahu siapa di tim yang mengubah sesuatu",
+    "point2": "Tindakan tim Socialz.id saat membantu akunmu juga tercatat",
+    "empty": "Belum ada aktivitas",
+    "emptyBody": "Perubahan di akunmu akan muncul di sini.",
+    "system": "Sistem",
+    "byStaff": "Tim Socialz.id"
+  },
+  "lockedFeature": {
+    "askOwner": "Minta pemilik akun untuk upgrade paket."
   }
 }

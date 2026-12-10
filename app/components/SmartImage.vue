@@ -47,7 +47,7 @@ function onError() {
     <div
       v-else
       class="absolute inset-0 grid place-items-center"
-      :class="tint ? '' : 'bg-primary/10'"
+      :class="tint ? '' : 'bg-elevated'"
       :style="tint ? { backgroundColor: tint } : undefined"
       role="img"
       :aria-label="alt || title || undefined"

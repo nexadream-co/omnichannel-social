@@ -33,7 +33,7 @@
     "compose": "New post",
     "calendar": "Calendar",
     "posts": "Posts",
-    "ideas": "Ideas",
+    "ideas": "Board",
     "links": "Product links",
     "bio": "Storefront",
     "autoReply": "Auto reply",
@@ -71,7 +71,12 @@
     "templates": "Templates",
     "hubListShort": "All",
     "hubMediaShort": "Media",
-    "version": "Socialz.id version {version}"
+    "version": "Socialz.id version {version}",
+    "groupWorkspace": "Settings",
+    "settingsGeneral": "General",
+    "autoReplyRules": "Rules",
+    "autoReplyActivity": "Activity",
+    "postsSection": "Switch Posts page"
   },
   "auth": {
     "email": "Email",
@@ -1293,8 +1298,8 @@
     "prepareContent": "Prepare content"
   },
   "ideas": {
-    "title": "Content ideas",
-    "subtitle": "From a raw idea to a live post. Drag a card to move it or change its order.",
+    "title": "Board",
+    "subtitle": "Content ideas from raw to live. Drag a card to move it or change its order.",
     "archive": "Archive",
     "archiveTitle": "Archived ideas",
     "archiveHint": "Restore an idea from the menu on its card.",
@@ -2417,5 +2422,21 @@
     "uploadRejected": "Storage refused the file (code {status}). Try again; if it keeps failing, contact us.",
     "uploadNetwork": "The connection dropped while uploading. Check your internet and try again.",
     "processingStuck": "This file took too long to process. Remove it and upload again."
+  },
+  "activityLog": {
+    "title": "Activity log",
+    "subtitle": "Who did what in your account.",
+    "subtitleDays": "Who did what in your account, last {n} days.",
+    "locked": "The activity log is on paid plans",
+    "lockedBody": "See who changed posts, links and the Etalase, when, and from which account.",
+    "point1": "Know who on the team changed something",
+    "point2": "Actions by the Socialz.id team while helping you are logged too",
+    "empty": "No activity yet",
+    "emptyBody": "Changes in your account will show up here.",
+    "system": "System",
+    "byStaff": "Socialz.id team"
+  },
+  "lockedFeature": {
+    "askOwner": "Ask the account owner to upgrade the plan."
   }
 }

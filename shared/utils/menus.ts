@@ -96,30 +96,65 @@ export interface CreatorNavItem {
   bottomNav?: boolean
   /** The raised centre button of the phone bottom nav. */
   bottomNavCenter?: boolean
-  /** A tab inside another rail entry (its key): not in the rail; that entry stays highlighted here (PostsHubTabs). */
-  hub?: string
-  /** Workspace chrome (accounts, team): in the user menu and the phone "Lainnya", not the rail. */
-  workspace?: boolean
+  /** The rail group (a dropdown in the sidebar) this page sits in: a CREATOR_NAV_GROUPS key. */
+  group?: CreatorNavGroupKey
 }
 
+export type CreatorNavGroupKey = 'posts' | 'autoReply' | 'workspace'
+
+export interface CreatorNavGroup {
+  key: CreatorNavGroupKey
+  labelKey: string
+  icon: string
+  /** Where the group's own entry goes on the phone (bottom nav, "Lainnya"): its first page. */
+  to: string
+  bottomNav?: boolean
+}
+
+/** The sidebar dropdowns. Pages inside a group used to be tabs on top of the page; the sidebar lists them instead. */
+export const CREATOR_NAV_GROUPS: CreatorNavGroup[] = [
+  { key: 'posts', labelKey: 'nav.postsHub', icon: 'i-lucide-calendar-days', to: '/app/calendar', bottomNav: true },
+  { key: 'autoReply', labelKey: 'nav.autoReply', icon: 'i-lucide-message-circle-reply', to: '/app/auto-reply' },
+  { key: 'workspace', labelKey: 'nav.groupWorkspace', icon: 'i-lucide-settings', to: '/app/settings' }
+]
+
 /**
- * Code-defined creator rail (docs/blueprint/13 §5), kept short so the console reads as an app, not an admin panel:
- * Beranda · Postingan (Kalender, Semua postingan, Galeri Media, Template as tabs) · Ide · Link Produk · Etalase · Balas Otomatis · Statistik.
- * Phone bottom nav: Beranda · Postingan · [Buat] · Link Produk · Lainnya (Ide sits in Lainnya: the bar is full).
+ * Code-defined creator rail (docs/blueprint/13 §5), in rail order. A group is drawn once, where its first page is:
+ * Beranda · Postingan ▾ (Kalender, Board, Semua postingan, Galeri Media, Template) · Link Produk · Etalase ·
+ * Balas Otomatis ▾ (Aturan, Aktivitas) · Statistik · Pengaturan ▾ (Akun Sosial, Tim, Paket, Umum, Log aktivitas, API & MCP).
+ * Plan-gated pages stay listed with a lock; the page explains the upgrade (docs/blueprint/04 §2.2).
+ * Phone bottom nav: Beranda · Postingan · [Buat] · Link Produk · Lainnya.
  */
 export const CREATOR_NAV: CreatorNavItem[] = [
   { key: 'home', labelKey: 'nav.home', to: '/app', icon: 'i-lucide-house', bottomNav: true },
   { key: 'compose', labelKey: 'nav.compose', to: '/app/compose', icon: 'i-lucide-square-pen', ability: 'posts.write', bottomNavCenter: true },
-  { key: 'calendar', labelKey: 'nav.postsHub', to: '/app/calendar', icon: 'i-lucide-calendar-days', ability: 'posts.read', bottomNav: true },
-  // Ideas are planned on the same hub as the calendar (one place to plan), not as a second menu entry.
-  { key: 'ideas', labelKey: 'nav.ideas', to: '/app/ideas', icon: 'i-lucide-lightbulb', ability: 'posts.read', hub: 'calendar' },
-  { key: 'posts', labelKey: 'nav.posts', to: '/app/posts', icon: 'i-lucide-list', ability: 'posts.read', hub: 'calendar' },
-  { key: 'media', labelKey: 'nav.media', to: '/app/media', icon: 'i-lucide-images', ability: 'posts.read', hub: 'calendar' },
-  { key: 'templates', labelKey: 'nav.templates', to: '/app/templates', icon: 'i-lucide-bookmark', ability: 'posts.read', hub: 'calendar' },
+  { key: 'calendar', labelKey: 'nav.hubCalendar', to: '/app/calendar', icon: 'i-lucide-calendar-days', ability: 'posts.read', group: 'posts' },
+  { key: 'ideas', labelKey: 'nav.ideas', to: '/app/ideas', icon: 'i-lucide-kanban', ability: 'posts.read', group: 'posts' },
+  { key: 'posts', labelKey: 'nav.hubList', to: '/app/posts', icon: 'i-lucide-list', ability: 'posts.read', group: 'posts' },
+  { key: 'media', labelKey: 'nav.media', to: '/app/media', icon: 'i-lucide-images', ability: 'posts.read', group: 'posts' },
+  { key: 'templates', labelKey: 'nav.templates', to: '/app/templates', icon: 'i-lucide-bookmark', ability: 'posts.read', group: 'posts' },
   { key: 'links', labelKey: 'nav.links', to: '/app/links', icon: 'i-lucide-link', ability: 'links.manage', bottomNav: true },
   { key: 'bio', labelKey: 'nav.bio', to: '/app/bio', icon: 'i-lucide-store', ability: 'bio.manage' },
-  { key: 'autoReply', labelKey: 'nav.autoReply', to: '/app/auto-reply', icon: 'i-lucide-message-circle-reply', ability: 'autoreply.manage' },
+  { key: 'autoReply', labelKey: 'nav.autoReplyRules', to: '/app/auto-reply', icon: 'i-lucide-message-circle-reply', ability: 'autoreply.manage', group: 'autoReply' },
+  { key: 'autoReplyActivity', labelKey: 'nav.autoReplyActivity', to: '/app/auto-reply/activity', icon: 'i-lucide-history', ability: 'autoreply.manage', group: 'autoReply' },
   { key: 'analytics', labelKey: 'nav.analytics', to: '/app/analytics', icon: 'i-lucide-chart-column', ability: 'analytics.read' },
-  { key: 'accounts', labelKey: 'nav.accounts', to: '/app/accounts', icon: 'i-lucide-at-sign', ability: 'accounts.manage', workspace: true },
-  { key: 'team', labelKey: 'nav.team', to: '/app/team', icon: 'i-lucide-users', ability: 'team.manage', feature: 'teamAccess', workspace: true }
+  { key: 'accounts', labelKey: 'nav.accounts', to: '/app/accounts', icon: 'i-lucide-at-sign', ability: 'accounts.manage', group: 'workspace' },
+  { key: 'team', labelKey: 'nav.team', to: '/app/team', icon: 'i-lucide-users', ability: 'team.manage', feature: 'teamAccess', group: 'workspace' },
+  { key: 'billing', labelKey: 'nav.billing', to: '/app/billing', icon: 'i-lucide-credit-card', ability: 'billing.manage', group: 'workspace' },
+  { key: 'settings', labelKey: 'nav.settingsGeneral', to: '/app/settings', icon: 'i-lucide-sliders-horizontal', ability: 'settings.manage', group: 'workspace' },
+  { key: 'activity', labelKey: 'nav.activity', to: '/app/activity', icon: 'i-lucide-scroll-text', ability: 'activity.read', feature: 'activityLog', group: 'workspace' }
 ]
+
+/**
+ * The page a path belongs to: the entry with the longest matching address, so /app/auto-reply/activity lights
+ * "Aktivitas" and /app/auto-reply/new lights "Aturan".
+ */
+export function creatorNavMatch(path: string, prefix: (to: string) => string = to => to): CreatorNavItem | null {
+  let best: CreatorNavItem | null = null
+  for (const item of CREATOR_NAV) {
+    const to = prefix(item.to)
+    const hit = item.to === '/app' ? path === to || path === `${to}/` : path === to || path.startsWith(`${to}/`)
+    if (hit && (!best || to.length > prefix(best.to).length)) best = item
+  }
+  return best
+}

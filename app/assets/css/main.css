@@ -21,6 +21,16 @@
   }
 }
 
+/*
+ * Nuxt UI inlines its radius scale (xl/2xl/3xl = 3/4/6 × --ui-radius). The upper steps read a hook first, so a surface
+ * can pin them (.creator-app does) and every other page keeps Nuxt UI's values.
+ */
+@theme inline {
+  --radius-xl: var(--app-radius-xl, calc(var(--ui-radius) * 3));
+  --radius-2xl: var(--app-radius-2xl, calc(var(--ui-radius) * 4));
+  --radius-3xl: var(--app-radius-3xl, calc(var(--ui-radius) * 6));
+}
+
 @theme static {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
@@ -437,9 +447,9 @@
    * the rail card and some panels much rounder than the cards next to them): inner tiles md (0.75rem), every card and
    * panel lg = xl = 2xl (1rem), the rail and the phone dock 3xl (1.25rem), pills full.
    */
-  --radius-xl: 1rem;
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.25rem;
+  --app-radius-xl: 1rem;
+  --app-radius-2xl: 1rem;
+  --app-radius-3xl: 1.25rem;
   --ui-bg-muted: #f7f9fb;
   --ui-bg-elevated: #edf1f6;
   --ui-bg-accented: #e2e8f0;

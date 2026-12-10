@@ -42,7 +42,8 @@ const items = computed<DropdownMenuItem[][]>(() => {
   if (auth.hasAbility('team.manage')) business.push({ label: t('nav.team'), icon: 'i-lucide-users', to: localePath('/app/team'), slot: teamLocked ? 'locked' as const : undefined })
   if (auth.hasAbility('billing.manage')) business.push({ label: t('nav.billing'), icon: 'i-lucide-credit-card', to: localePath('/app/billing') })
   if (auth.hasAbility('settings.manage')) business.push({ label: t('nav.settings'), icon: 'i-lucide-settings', to: localePath('/app/settings') })
-  if (auth.hasAbility('activity.read')) business.push({ label: t('nav.activity'), icon: 'i-lucide-scroll-text', to: localePath('/app/activity') })
+  const activityLocked = Boolean(entitlements.data.value) && !entitlements.has('activityLog')
+  if (auth.hasAbility('activity.read')) business.push({ label: t('nav.activity'), icon: 'i-lucide-scroll-text', to: localePath('/app/activity'), slot: activityLocked ? 'locked' as const : undefined })
   if (business.length) groups.push([{ type: 'label', label: t('nav.groupBusiness') }, ...business])
   groups.push([
     { type: 'label', label: t('nav.groupApp') },

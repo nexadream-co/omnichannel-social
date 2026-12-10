@@ -30,18 +30,15 @@ function go(to: string) {
   void navigateTo(localePath(to))
 }
 
-const NAV_LABEL: Record<string, string> = { calendar: 'nav.hubCalendar', posts: 'nav.hubList' }
 const actions = computed(() => [
   auth.hasAbility('posts.write') && { id: 'a-compose', label: t('quickSearch.compose'), icon: 'i-lucide-square-pen', onSelect: () => go('/app/compose') },
   auth.hasAbility('links.manage') && { id: 'a-link', label: t('quickSearch.addProduct'), icon: 'i-lucide-link', onSelect: () => go('/app/links') },
-  auth.hasAbility('posts.write') && { id: 'a-idea', label: t('quickSearch.newIdea'), icon: 'i-lucide-lightbulb', onSelect: () => go('/app/ideas') },
+  auth.hasAbility('posts.write') && { id: 'a-idea', label: t('quickSearch.newIdea'), icon: 'i-lucide-kanban', onSelect: () => go('/app/ideas') },
   auth.hasAbility('autoreply.manage') && { id: 'a-rule', label: t('quickSearch.newRule'), icon: 'i-lucide-message-circle-reply', onSelect: () => go('/app/auto-reply/new') }
 ].filter(Boolean) as { id: string, label: string, icon: string, onSelect: () => void }[])
 const pages = computed(() => [
   ...CREATOR_NAV.filter(item => item.key !== 'compose' && (!item.ability || auth.hasAbility(item.ability)))
-    .map(item => ({ id: `p-${item.key}`, label: t(NAV_LABEL[item.key] ?? item.labelKey), icon: item.icon, onSelect: () => go(item.to) })),
-  { id: 'p-settings', label: t('nav.settings'), icon: 'i-lucide-settings', onSelect: () => go('/app/settings') },
-  { id: 'p-billing', label: t('nav.billing'), icon: 'i-lucide-credit-card', onSelect: () => go('/app/billing') },
+    .map(item => ({ id: `p-${item.key}`, label: t(item.labelKey), icon: item.icon, onSelect: () => go(item.to) })),
   { id: 'p-help', label: t('nav.help'), icon: 'i-lucide-life-buoy', onSelect: () => go('/app/help') }
 ])
 

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
-import { useResizeObserver } from '@vueuse/core'
-import { CREATOR_NAV, type CreatorNavItem } from '#shared/utils/menus'
+import { CREATOR_NAV, CREATOR_NAV_GROUPS, creatorNavMatch, type CreatorNavGroupKey, type CreatorNavItem } from '#shared/utils/menus'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -46,31 +45,76 @@ function lockIcon(item: CreatorNavItem): string | undefined {
   return item.feature && entitlements.data.value && !entitlements.has(item.feature) ? 'i-lucide-lock' : undefined
 }
 
-// Hub tabs (Semua postingan, Galeri Media) keep their rail entry lit; workspace chrome lives in the user menu.
-const railItems = computed<NavigationMenuItem[]>(() => visibleNav.value
-  .filter(item => item.key !== 'compose' && !item.hub && !item.workspace)
-  .map(item => ({
-    label: t(item.labelKey),
-    icon: item.icon,
-    to: localePath(item.to),
-    exact: item.to === '/app',
-    active: isActive(item),
-    trailingIcon: lockIcon(item),
-    // The sliding pill below draws the active background, so the link's own one is turned off; ink on the white pill.
-    class: isActive(item) ? 'before:bg-transparent! text-inverted! font-semibold' : 'text-muted hover:text-highlighted',
-    ui: isActive(item) ? { linkLeadingIcon: 'text-inverted!', linkTrailingIcon: 'text-inverted/60!' } : { linkLeadingIcon: 'text-dimmed group-hover:text-highlighted' }
-  })))
+const current = computed(() => creatorNavMatch(route.path, localePath))
+const isActive = (item: CreatorNavItem) => current.value?.key === item.key
+const groupActive = (key: CreatorNavGroupKey) => current.value?.group === key
+const onPath = (to: string) => route.path === localePath(to)
 
-const bottomItems = computed(() => visibleNav.value.filter(item => item.bottomNav))
-const bottomLeft = computed(() => bottomItems.value.slice(0, 2))
-const bottomRight = computed(() => bottomItems.value.slice(2))
-// "Lainnya": the product tools first, then the rest in rail order (workspace chrome last). Hub tabs are reached from their hub.
-const MORE_FIRST = ['bio', 'autoReply']
-const moreItems = computed(() => {
-  const rest = visibleNav.value.filter(item => !item.bottomNav && !item.bottomNavCenter && !item.hub)
-  return [...MORE_FIRST.map(key => rest.find(item => item.key === key)).filter(item => item !== undefined), ...rest.filter(item => !MORE_FIRST.includes(item.key))]
+// Lit entry: a white pill with ink text on the ink rail.
+const ACTIVE = { class: 'before:bg-inverted! text-inverted! font-semibold', ui: { linkLeadingIcon: 'text-inverted!', linkTrailingIcon: 'text-inverted/60!' } }
+const IDLE = { class: 'text-muted hover:text-highlighted', ui: { linkLeadingIcon: 'text-dimmed group-hover:text-highlighted' } }
+
+function leaf(item: CreatorNavItem): NavigationMenuItem {
+  const style = isActive(item) ? ACTIVE : IDLE
+  return { label: t(item.labelKey), icon: item.icon, to: localePath(item.to), active: isActive(item), trailingIcon: lockIcon(item), ...style }
+}
+
+/** Rail entries in CREATOR_NAV order; each group becomes one dropdown where its first page sits, open while inside it. */
+const railItems = computed<NavigationMenuItem[]>(() => {
+  const out: NavigationMenuItem[] = []
+  const seen = new Set<string>()
+  for (const item of visibleNav.value) {
+    if (item.key === 'compose') continue
+    if (!item.group) {
+      out.push(leaf(item))
+      continue
+    }
+    if (seen.has(item.group)) continue
+    seen.add(item.group)
+    const group = CREATOR_NAV_GROUPS.find(g => g.key === item.group)!
+    const active = groupActive(group.key)
+    out.push({
+      label: t(group.labelKey),
+      icon: group.icon,
+      value: group.key,
+      defaultOpen: active,
+      active,
+      class: active ? 'text-highlighted font-semibold' : IDLE.class,
+      ui: active ? { linkLeadingIcon: 'text-primary' } : IDLE.ui,
+      children: visibleNav.value.filter(child => child.group === group.key).map(leaf)
+    })
+  }
+  return out
 })
-const navColumns = computed(() => bottomItems.value.length + 1 + (canCompose.value ? 1 : 0))
+
+/** Phone bottom nav: pages and groups flagged bottomNav (a group opens its first page). */
+interface DockEntry { key: string, labelKey: string, icon: string, to: string, active: boolean }
+const dock = computed<DockEntry[]>(() => [
+  ...visibleNav.value.filter(item => item.bottomNav).map(item => ({ key: item.key, labelKey: item.labelKey, icon: item.icon, to: item.to, active: isActive(item) })),
+  ...CREATOR_NAV_GROUPS.filter(group => group.bottomNav && visibleNav.value.some(item => item.group === group.key))
+    .map(group => ({ key: group.key, labelKey: group.labelKey, icon: group.icon, to: group.to, active: groupActive(group.key) }))
+].sort((a, b) => order(a.key) - order(b.key)))
+function order(key: string) {
+  const index = CREATOR_NAV.findIndex(item => item.key === key || item.group === key)
+  return index < 0 ? 99 : index
+}
+const bottomLeft = computed(() => dock.value.slice(0, 2))
+const bottomRight = computed(() => dock.value.slice(2))
+const navColumns = computed(() => dock.value.length + 1 + (canCompose.value ? 1 : 0))
+
+// "Lainnya": the product tools first, then each group under its own caption. The Postingan pages are reached from
+// the bottom nav and the page's own dropdown.
+const moreSections = computed(() => {
+  const loose = visibleNav.value.filter(item => !item.group && !item.bottomNav && !item.bottomNavCenter)
+  return [
+    { key: 'tools', label: null as string | null, items: loose },
+    ...CREATOR_NAV_GROUPS.filter(group => group.key !== 'posts').map(group => ({
+      key: group.key,
+      label: t(group.labelKey),
+      items: visibleNav.value.filter(item => item.group === group.key)
+    }))
+  ].filter(section => section.items.length)
+})
 
 // Focus mode: a page with a sticky action bar hides the phone bottom nav (StickyActionBar counts itself in).
 const actionBars = useState<number>('shell:actionBars', () => 0)
@@ -80,30 +124,6 @@ const moreOpen = ref(false)
 watch(() => route.fullPath, () => {
   moreOpen.value = false
 })
-
-const onPath = (to: string) => to === '/app' ? route.path === localePath(to) : route.path.startsWith(localePath(to))
-/** An entry is lit on its own pages and on the pages of its hub tabs (Postingan: Kalender, Semua postingan, Galeri Media). */
-function isActive(item: CreatorNavItem) {
-  return onPath(item.to) || CREATOR_NAV.some(tab => tab.hub === item.key && onPath(tab.to))
-}
-// One pill slides between rail entries instead of each entry lighting up on its own (#5).
-const railMenu = ref<HTMLElement | null>(null)
-const pill = ref<{ top: number, height: number } | null>(null)
-const pillReady = ref(false)
-function placePill() {
-  const index = railItems.value.findIndex(item => item.active)
-  const link = index < 0 ? null : railMenu.value?.querySelectorAll<HTMLElement>('nav > div > ul > li > a, nav > ul > li > a')[index]
-  pill.value = link ? { top: link.offsetTop, height: link.offsetHeight } : null
-}
-watch([() => route.path, railItems], () => nextTick(placePill), { flush: 'post' })
-onMounted(() => {
-  placePill()
-  // First paint lands without sliding in from the top.
-  requestAnimationFrame(() => {
-    pillReady.value = true
-  })
-})
-useResizeObserver(railMenu, placePill)
 </script>
 
 <template>
@@ -146,26 +166,21 @@ useResizeObserver(railMenu, placePill)
           size="lg"
           class="compose-gradient mb-3 rounded-full text-white"
         />
-        <div
-          ref="railMenu"
-          class="relative"
-        >
-          <span
-            v-if="pill"
-            aria-hidden="true"
-            class="absolute inset-x-0 top-0 rounded-full bg-inverted motion-safe:ease-[cubic-bezier(0.34,1.3,0.64,1)]"
-            :class="pillReady ? 'motion-safe:transition-[transform,height] motion-safe:duration-300' : ''"
-            :style="{ transform: `translateY(${pill.top}px)`, height: `${pill.height}px` }"
-          />
-          <UNavigationMenu
-            :items="railItems"
-            orientation="vertical"
-            :collapsed="collapsed"
-            tooltip
-            class="relative isolate"
-            :ui="{ link: collapsed ? 'rounded-full justify-center px-2.5 py-2' : 'rounded-full px-3 py-2', linkLeadingIcon: 'motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110' }"
-          />
-        </div>
+        <UNavigationMenu
+          :items="railItems"
+          orientation="vertical"
+          :collapsed="collapsed"
+          tooltip
+          popover
+          class="relative isolate"
+          :ui="{
+            link: collapsed ? 'rounded-full justify-center px-2.5 py-2' : 'rounded-full px-3 py-2',
+            linkLeadingIcon: 'motion-safe:transition-transform motion-safe:duration-200 group-hover:scale-110',
+            childList: 'ms-5 border-s-0 space-y-0.5 mt-0.5',
+            childItem: 'ps-0',
+            childLink: 'rounded-full px-3 py-1.5'
+          }"
+        />
         <RailAccounts :collapsed="collapsed" />
       </template>
 
@@ -250,12 +265,12 @@ useResizeObserver(railMenu, placePill)
           <NuxtLink
             :to="localePath(item.to)"
             class="flex flex-col items-center gap-0.5 py-2.5 text-[11px]"
-            :class="isActive(item) ? 'text-highlighted font-semibold' : 'text-dimmed'"
+            :class="item.active ? 'text-highlighted font-semibold' : 'text-dimmed'"
           >
             <UIcon
               :name="item.icon"
               class="size-5"
-              :class="isActive(item) ? 'text-primary motion-safe:animate-nav-pop' : ''"
+              :class="item.active ? 'text-primary motion-safe:animate-nav-pop' : ''"
             />
             <span class="truncate max-w-full px-1">{{ t(item.labelKey) }}</span>
           </NuxtLink>
@@ -284,12 +299,12 @@ useResizeObserver(railMenu, placePill)
           <NuxtLink
             :to="localePath(item.to)"
             class="flex flex-col items-center gap-0.5 py-2.5 text-[11px]"
-            :class="isActive(item) ? 'text-highlighted font-semibold' : 'text-dimmed'"
+            :class="item.active ? 'text-highlighted font-semibold' : 'text-dimmed'"
           >
             <UIcon
               :name="item.icon"
               class="size-5"
-              :class="isActive(item) ? 'text-primary motion-safe:animate-nav-pop' : ''"
+              :class="item.active ? 'text-primary motion-safe:animate-nav-pop' : ''"
             />
             <span class="truncate max-w-full px-1">{{ t(item.labelKey) }}</span>
           </NuxtLink>
@@ -314,32 +329,45 @@ useResizeObserver(railMenu, placePill)
       :title="t('nav.more')"
     >
       <template #body>
-        <ul class="grid grid-cols-3 gap-2">
-          <li
-            v-for="item in moreItems"
-            :key="item.key"
+        <div class="space-y-4">
+          <section
+            v-for="section in moreSections"
+            :key="section.key"
           >
-            <NuxtLink
-              :to="localePath(item.to)"
-              class="relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl bg-elevated p-2 text-center text-xs font-medium text-highlighted motion-safe:transition-colors hover:bg-accented active:bg-accented"
+            <h3
+              v-if="section.label"
+              class="mb-2 px-1 text-xs font-semibold text-muted"
             >
-              <span class="grid size-9 place-items-center rounded-full bg-default text-primary shadow-(--app-shadow-card)">
-                <UIcon
-                  :name="item.icon"
-                  class="size-5"
-                />
-              </span>
-              <span class="max-w-full break-words">{{ t(item.labelKey) }}</span>
-              <Transition name="fade">
-                <UIcon
-                  v-if="lockIcon(item)"
-                  :name="lockIcon(item)!"
-                  class="absolute right-1.5 top-1.5 size-3.5 text-muted"
-                />
-              </Transition>
-            </NuxtLink>
-          </li>
-        </ul>
+              {{ section.label }}
+            </h3>
+            <ul class="grid grid-cols-3 gap-2">
+              <li
+                v-for="item in section.items"
+                :key="item.key"
+              >
+                <NuxtLink
+                  :to="localePath(item.to)"
+                  class="relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl bg-elevated p-2 text-center text-xs font-medium text-highlighted motion-safe:transition-colors hover:bg-accented active:bg-accented"
+                >
+                  <span class="grid size-9 place-items-center rounded-full bg-default text-primary shadow-(--app-shadow-card)">
+                    <UIcon
+                      :name="item.icon"
+                      class="size-5"
+                    />
+                  </span>
+                  <span class="max-w-full break-words">{{ t(item.labelKey) }}</span>
+                  <Transition name="fade">
+                    <UIcon
+                      v-if="lockIcon(item)"
+                      :name="lockIcon(item)!"
+                      class="absolute right-1.5 top-1.5 size-3.5 text-muted"
+                    />
+                  </Transition>
+                </NuxtLink>
+              </li>
+            </ul>
+          </section>
+        </div>
       </template>
     </UDrawer>
     <ConfirmDialog />

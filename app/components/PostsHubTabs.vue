@@ -1,52 +1,48 @@
 <script setup lang="ts">
-import { CREATOR_NAV } from '#shared/utils/menus'
+import type { DropdownMenuItem } from '@nuxt/ui'
+import { CREATOR_NAV, creatorNavMatch } from '#shared/utils/menus'
 
 /**
- * The tabs of Postingan, one entry in the menu: Kalender, Ide, Semua postingan, Galeri Media, Template. Each tab is its own page
- * (and address), so links such as /app/posts?tab=failed keep working. The pages differ in width, so the row is centred
- * (every page container is centred too) and doesn't jump between tabs.
+ * The pages of Postingan (Kalender, Board, Semua postingan, Galeri Media, Template). On a desktop the sidebar lists them
+ * in its Postingan dropdown, so nothing is drawn here; phones and tablets have no sidebar and get one dropdown button
+ * naming the current page instead of a row of tabs. Each page keeps its own address (/app/posts?tab=failed works).
  */
 const { t } = useI18n()
 const localePath = useLocalePath()
 const route = useRoute()
 const auth = useCreatorAuth()
 
-const LABEL: Record<string, string> = { calendar: 'nav.hubCalendar', ideas: 'nav.ideas', posts: 'nav.hubList', media: 'nav.media', templates: 'nav.templates' }
-// Phone: five equal tabs need short labels.
-const SHORT: Record<string, string> = { posts: 'nav.hubListShort', media: 'nav.hubMediaShort' }
-const ICON: Record<string, string> = { calendar: 'i-lucide-calendar-days', ideas: 'i-lucide-lightbulb', posts: 'i-lucide-list', media: 'i-lucide-images', templates: 'i-lucide-bookmark' }
-const tabs = computed(() => CREATOR_NAV
-  .filter(item => (item.key === 'calendar' || item.hub === 'calendar') && (!item.ability || auth.hasAbility(item.ability)))
-  .map(item => ({ key: item.key, to: localePath(item.to), label: t(LABEL[item.key] ?? item.labelKey), short: t(SHORT[item.key] ?? LABEL[item.key] ?? item.labelKey), icon: ICON[item.key] ?? item.icon })))
+const pages = computed(() => CREATOR_NAV.filter(item => item.group === 'posts' && (!item.ability || auth.hasAbility(item.ability))))
+const current = computed(() => creatorNavMatch(route.path, localePath))
+const items = computed<DropdownMenuItem[]>(() => pages.value.map(item => ({
+  label: t(item.labelKey),
+  icon: item.icon,
+  to: localePath(item.to),
+  type: 'checkbox' as const,
+  checked: current.value?.key === item.key
+})))
 </script>
 
 <template>
   <nav
     :aria-label="t('nav.postsHub')"
-    class="mb-4 flex justify-center"
+    class="mb-3 lg:hidden"
   >
-    <!-- Phone: four equal tabs across the screen, short labels only; wider screens add the icons and full labels.
-         Centred, so the tabs stay put when the tab pages have different widths. -->
-    <ul class="flex w-full gap-1 rounded-lg bg-elevated p-1 sm:inline-flex sm:w-auto">
-      <li
-        v-for="tab in tabs"
-        :key="tab.key"
-        class="flex-1 sm:flex-none"
-      >
-        <NuxtLink
-          :to="tab.to"
-          :aria-current="route.path.startsWith(tab.to) ? 'page' : undefined"
-          class="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-sm font-medium motion-safe:transition-colors sm:px-3"
-          :class="route.path.startsWith(tab.to) ? 'bg-default text-highlighted shadow-xs' : 'text-muted hover:text-default'"
-        >
-          <UIcon
-            :name="tab.icon"
-            class="hidden size-4 sm:block"
-          />
-          <span class="sm:hidden">{{ tab.short }}</span>
-          <span class="hidden sm:inline">{{ tab.label }}</span>
-        </NuxtLink>
-      </li>
-    </ul>
+    <UDropdownMenu
+      :items="items"
+      :content="{ align: 'start' }"
+      :ui="{ content: 'min-w-56' }"
+    >
+      <UButton
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        :icon="current?.icon"
+        trailing-icon="i-lucide-chevron-down"
+        :aria-label="t('nav.postsSection')"
+        class="app-card rounded-full bg-default ps-3 pe-2.5 font-semibold text-highlighted hover:bg-default"
+        :label="current ? `${t('nav.postsHub')} · ${t(current.labelKey)}` : t('nav.postsHub')"
+      />
+    </UDropdownMenu>
   </nav>
 </template>
