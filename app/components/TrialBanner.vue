@@ -32,7 +32,7 @@ function close() {
   <Transition name="banner">
     <div
       v-if="visible"
-      class="mx-4 mt-1 sm:mx-6 lg:mx-8 rounded-full bg-primary/10 ps-4 pe-2 py-1.5 text-sm flex flex-wrap items-center justify-between gap-2"
+      class="mx-4 mt-1 sm:mx-6 lg:mx-8 rounded-full bg-elevated ps-4 pe-2 py-1.5 text-sm flex flex-wrap items-center justify-between gap-2"
       :class="canBuy ? 'lg:hidden' : ''"
     >
       <span class="flex items-center gap-2 text-default">

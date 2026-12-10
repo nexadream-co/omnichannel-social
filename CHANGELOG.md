@@ -2,11 +2,16 @@
 
 Every change lands here, under the version it ships in. While a version is being built its heading says `(Draft)`;
 on release it becomes `(Released)` with the date, `package.json` gets the same version, and the next change opens a new
-`(Draft)` section above it. The running version shows in the landing footer, the creator account menu and the back
+`(Draft)` section above it. The running version shows in the creator account menu and the back
 office (`/admin/changelog` renders this file).
 
 ## 0.1.0 (Draft)
 
+- **Visual polish (feedback round).**
+  - One radius scale in the creator console: inner tiles 0.75rem, every card and panel 1rem, the rail and the phone dock 1.25rem, pills round. Nuxt UI derives `rounded-xl/2xl/3xl` from `--ui-radius` (1.5 / 2 / 3 rem at 0.5rem), which made the rail's upgrade card and some panels much rounder than the cards beside them; `.creator-app` now pins `--radius-xl/2xl/3xl`.
+  - Large surfaces that were tinted light pink (the next onboarding step, the calendar's moment bar, Tips hari ini, the trial bar, templates, "Kapan diposting?" best-time chip, the Link Produk paste box) are light grey or a white card; pink stays for icons, buttons and selected states.
+  - The top bar search is a white field with a hairline and shadow, wide from tablets up, instead of a ghost button that disappeared into the grey canvas.
+  - Landing: plan cards line up row by row (name, price, features and button sit at the same height via a subgrid; the featured card no longer floats up), the "Bayar dengan QRIS…" line is gone, every landing card uses the same 1.25rem corner, the card shadow is a light one instead of a deep 80 px blur, and the footer no longer shows the version (it stays in the account menu and the back office).
 - **Video uploads no longer hang or fail silently.** When the media processor could not be reached (down, a cold start that timed out, or `npm run media:dev` not running locally), the asset kept its submission id, every retry of `media.process` returned early and the video stayed "Sedang diproses" forever. A failed submission is now forgotten so the retry sends it again; after the last attempt (and when the watchdog's resubmit fails) the video is marked failed with "Pengolah video sedang tidak bisa dihubungi…". The browser names the step that failed (storage refused the file with its code, or the connection dropped / was blocked) instead of "Terjadi kesalahan", a video that never finishes is marked failed after 30 minutes, and videos without a browser type (.mov on Windows, files from chat apps) or in M4V, WebM and 3GP are accepted, because the processor converts every video to MP4 anyway.
 - **Cool light palette.** In light mode the creator console and the public pages sit on a cool grey canvas (`#f1f4f8`) instead of warm oat, with slate neutrals, cool surface and border tints, and a blue-grey card shadow. Dark mode keeps its surfaces.
 - **UX audit fixes (creator app).**

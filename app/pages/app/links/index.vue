@@ -243,7 +243,7 @@ const searching = computed(() => Boolean(list.search.value.trim()) || showArchiv
     <!-- Adding is the main job here, so the paste box is its own tinted panel; searching is a quieter tool row below. -->
     <section
       v-if="list.items.value.length || pendingUrl"
-      class="mb-5 rounded-2xl bg-primary/5 p-3 sm:p-4"
+      class="mb-5 rounded-2xl bg-elevated p-3 sm:p-4"
       :aria-label="t('links.pasteTitle')"
     >
       <p class="mb-2 flex items-center gap-1.5 text-sm font-medium text-highlighted">

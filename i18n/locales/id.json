@@ -372,13 +372,6 @@
         "body": "Tagar yang cocok dengan caption, yang bermasalah ditandai."
       }
     },
-    "pay": {
-      "title": "Bayar dengan",
-      "qris": "QRIS",
-      "ewallet": "E-wallet",
-      "va": "Transfer bank",
-      "card": "Kartu"
-    },
     "worksWith": "Untuk",
     "featuresBody": "Pekerjaan yang biasanya butuh banyak aplikasi, sekarang cukup di Socialz.id.",
     "pain": {

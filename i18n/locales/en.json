@@ -372,13 +372,6 @@
         "body": "Hashtags that fit your caption, with problem ones flagged."
       }
     },
-    "pay": {
-      "title": "Pay with",
-      "qris": "QRIS",
-      "ewallet": "E-wallet",
-      "va": "Bank transfer",
-      "card": "Card"
-    },
     "worksWith": "For",
     "featuresBody": "Jobs that usually take a handful of apps, now in Socialz.id.",
     "pain": {

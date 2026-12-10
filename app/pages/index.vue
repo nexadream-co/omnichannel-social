@@ -97,12 +97,6 @@ const newbiePoints = [
   { key: 'plain', icon: 'i-lucide-message-circle-heart' },
   { key: 'guided', icon: 'i-lucide-list-checks' }
 ]
-const payMethods = [
-  { key: 'qris', icon: 'i-lucide-qr-code' },
-  { key: 'ewallet', icon: 'i-lucide-wallet' },
-  { key: 'va', icon: 'i-lucide-landmark' },
-  { key: 'card', icon: 'i-lucide-credit-card' }
-]
 const faqItems = computed(() => (data.value?.faqs ?? []).map(f => ({ label: f.question, content: f.answer, value: f.id })))
 const whatsappUrl = computed(() => data.value?.company.whatsapp ? `https://wa.me/${data.value.company.whatsapp.replace(/\D/g, '')}` : null)
 
@@ -496,7 +490,7 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
     <!-- Just starting out: a creator's photo with the reassurances beside it -->
     <section class="pb-16 sm:pb-28">
       <UContainer>
-        <div class="landing-card grid items-center gap-10 overflow-hidden rounded-[1.25rem] p-6 sm:rounded-3xl sm:p-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14 lg:p-14">
+        <div class="landing-card grid items-center gap-10 overflow-hidden rounded-[1.25rem] p-6 sm:p-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14 lg:p-14">
           <div
             v-reveal
             class="relative mx-auto w-full max-w-sm"
@@ -595,20 +589,6 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
           :trial-plan-slug="data.trialPlanSlug"
           :registration-open="data.registrationOpen"
         />
-        <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted">
-          <span>{{ t('landing.pay.title') }}</span>
-          <span
-            v-for="m in payMethods"
-            :key="m.key"
-            class="inline-flex items-center gap-1.5 text-default"
-          >
-            <UIcon
-              :name="m.icon"
-              class="size-4"
-            />
-            {{ t(`landing.pay.${m.key}`) }}
-          </span>
-        </div>
       </UContainer>
     </section>
 
@@ -684,7 +664,7 @@ const featureCards: Record<typeof features[number], { icon: string, photo: strin
             />
           </div>
         </div>
-        <div class="landing-card rounded-[1.25rem] p-6 sm:rounded-3xl sm:p-8">
+        <div class="landing-card rounded-[1.25rem] p-6 sm:p-8">
           <LandingContactForm />
         </div>
       </UContainer>

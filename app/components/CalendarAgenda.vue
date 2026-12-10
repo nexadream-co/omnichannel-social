@@ -70,7 +70,7 @@ const listed = computed(() => props.days.filter(day => (props.showEmpty && day >
         </li>
         <li
           v-if="dnd.state(day) === 'ok'"
-          class="rounded-xl bg-primary/10 p-3 text-center text-sm text-primary"
+          class="rounded-xl bg-elevated p-3 text-center text-sm text-toned"
         >
           {{ t('calendar.dropHere') }}
         </li>

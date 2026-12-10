@@ -88,16 +88,19 @@ const groups = computed(() => [
 </script>
 
 <template>
+  <!-- A white field on the grey canvas (a ghost button blended into it), wide like a search box from tablets up. -->
   <UButton
     color="neutral"
     variant="ghost"
     icon="i-lucide-search"
     :aria-label="t('quickSearch.open')"
+    class="app-card rounded-full bg-default text-muted ring-1 ring-default hover:bg-default hover:text-default sm:w-56 sm:justify-start sm:ps-3 sm:pe-1.5 xl:w-72"
+    :ui="{ leadingIcon: 'text-dimmed' }"
     @click="open = true"
   >
-    <span class="hidden items-center gap-2 text-sm text-muted xl:inline-flex">
+    <span class="hidden flex-1 items-center justify-between gap-2 text-sm sm:inline-flex">
       {{ t('quickSearch.short') }}
-      <UKbd value="meta" /><UKbd value="K" />
+      <span class="hidden items-center gap-0.5 lg:inline-flex"><UKbd value="meta" /><UKbd value="K" /></span>
     </span>
   </UButton>
   <UModal

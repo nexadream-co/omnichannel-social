@@ -685,7 +685,7 @@ function warnFix() {
                 <li
                   v-for="url in rawUrls"
                   :key="url"
-                  class="flex flex-wrap items-center gap-2 rounded-md bg-primary/10 px-3 py-2 text-sm"
+                  class="flex flex-wrap items-center gap-2 rounded-md bg-elevated px-3 py-2 text-sm"
                 >
                   <UIcon
                     name="i-lucide-link-2"

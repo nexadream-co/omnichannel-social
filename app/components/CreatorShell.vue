@@ -118,7 +118,7 @@ useResizeObserver(railMenu, placePill)
       :default-size="16"
       :collapsed-size="4.5"
       class="app-rail dark"
-      :ui="{ root: 'hidden lg:flex overflow-hidden border-e-0 lg:m-2 lg:me-0 lg:min-h-0 lg:h-[calc(100svh-1rem)] lg:rounded-[1.75rem] text-default motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-out', header: 'h-18', body: 'overflow-x-hidden', footer: 'flex-col items-stretch gap-2 py-3' }"
+      :ui="{ root: 'hidden lg:flex overflow-hidden border-e-0 lg:m-2 lg:me-0 lg:min-h-0 lg:h-[calc(100svh-1rem)] lg:rounded-3xl text-default motion-safe:transition-[width] motion-safe:duration-300 motion-safe:ease-out', header: 'h-18', body: 'overflow-x-hidden', footer: 'flex-col items-stretch gap-2 py-3' }"
     >
       <template #header="{ collapsed }">
         <NuxtLink
@@ -236,7 +236,7 @@ useResizeObserver(railMenu, placePill)
     <!-- Phone: a floating ink dock with a raised "Buat" in the centre (docs/blueprint/13 §5) -->
     <nav
       v-show="actionBars === 0"
-      class="app-rail dark lg:hidden fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 mx-auto max-w-lg rounded-[1.75rem] text-default shadow-[0_18px_40px_-12px_rgb(0_0_0/0.45)]"
+      class="app-rail dark lg:hidden fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-40 mx-auto max-w-lg rounded-3xl text-default shadow-[0_18px_40px_-12px_rgb(0_0_0/0.45)]"
       :aria-label="t('shell.mainNav')"
     >
       <ul

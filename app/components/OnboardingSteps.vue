@@ -40,7 +40,7 @@ const later = computed(() => steps.value.filter(step => !step.done && step.key !
     <NuxtLink
       v-if="next"
       :to="localePath(next.to)"
-      class="group flex items-center gap-3 rounded-2xl bg-primary/10 text-left motion-safe:transition-colors hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-primary"
+      class="group flex items-center gap-3 rounded-2xl bg-elevated text-left motion-safe:transition-colors hover:bg-accented focus-visible:outline-2 focus-visible:outline-primary"
       :class="compact ? 'p-3' : 'p-4'"
     >
       <span

@@ -442,7 +442,7 @@ async function dismiss() {
 
         <div
           v-if="tip"
-          class="flex gap-3 rounded-2xl bg-primary/10 p-4"
+          class="app-card flex gap-3 rounded-2xl bg-default p-4"
         >
           <UIcon
             name="i-lucide-lightbulb"

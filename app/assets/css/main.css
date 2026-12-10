@@ -234,21 +234,21 @@
 
 /*
  * Public pages (layouts/default.vue, pages/index.vue) in the "sunlit notebook" look: a flat cool-grey canvas, real photos,
- * white 44px cards lifted by one soft, deep shadow, and heavy italic headlines.
+ * white 20px cards lifted by one light shadow, and heavy italic headlines.
  */
 :root {
   --landing-canvas: #f1f4f8;
   --landing-card: #ffffff;
   --landing-hairline: #e3e8ef;
   --landing-ink: #111111;
-  --landing-shadow: 0 32px 80px rgb(0 0 0 / 0.16), 0 2px 8px rgb(0 0 0 / 0.08);
+  --landing-shadow: 0 14px 36px -12px rgb(15 23 42 / 0.10), 0 1px 3px rgb(15 23 42 / 0.05);
 }
 .dark {
   --landing-canvas: #141113;
   --landing-card: #1f1a1d;
   --landing-hairline: #2e272b;
   --landing-ink: #f6f2ee;
-  --landing-shadow: 0 32px 80px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.3);
+  --landing-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.25);
 }
 .landing-canvas { background-color: var(--landing-canvas); }
 .landing-card {
@@ -276,7 +276,7 @@
 /* The app icon is a squircle drawn in SVG: a box-shadow would follow the box (a rounder shape) and look cut off, so the
  * shadow follows the drawn shape instead. */
 .landing-icon {
-  filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.16)) drop-shadow(0 2px 4px rgb(0 0 0 / 0.08));
+  filter: drop-shadow(0 10px 18px rgb(15 23 42 / 0.10)) drop-shadow(0 1px 3px rgb(15 23 42 / 0.06));
 }
 .dark .landing-icon {
   filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.5)) drop-shadow(0 2px 4px rgb(0 0 0 / 0.3));
@@ -432,6 +432,14 @@
   --app-tint: color-mix(in srgb, var(--ui-text) 6%, transparent);
   --app-tint-strong: color-mix(in srgb, var(--ui-text) 11%, transparent);
   --ui-radius: 0.5rem;
+  /*
+   * One radius scale for the whole console (Nuxt UI derives xl/2xl/3xl from --ui-radius as 1.5 / 2 / 3 rem, which made
+   * the rail card and some panels much rounder than the cards next to them): inner tiles md (0.75rem), every card and
+   * panel lg = xl = 2xl (1rem), the rail and the phone dock 3xl (1.25rem), pills full.
+   */
+  --radius-xl: 1rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
   --ui-bg-muted: #f7f9fb;
   --ui-bg-elevated: #edf1f6;
   --ui-bg-accented: #e2e8f0;

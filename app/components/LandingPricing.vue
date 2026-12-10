@@ -27,15 +27,15 @@ const planTarget = (p: Plan) => localePath(!signedIn.value ? '/app/auth/register
       />
     </div>
     <div
-      class="grid gap-6 mx-auto"
+      class="grid gap-x-6 gap-y-8 mx-auto md:grid-rows-[auto_auto_1fr_auto]"
       :class="plans.length >= 3 ? 'md:grid-cols-3 max-w-6xl' : 'md:grid-cols-2 max-w-4xl'"
     >
       <div
         v-for="plan in plans"
         :key="plan.slug"
         v-reveal
-        class="landing-card relative rounded-[1.25rem] p-7 flex flex-col gap-5 sm:rounded-3xl"
-        :class="plan.slug === featured ? 'order-first sm:order-none ring-2 ring-primary md:-translate-y-3' : ''"
+        class="landing-card relative rounded-[1.25rem] p-7 flex flex-col gap-5 md:grid md:row-span-4 md:grid-rows-subgrid"
+        :class="plan.slug === featured ? 'order-first sm:order-none outline-2 outline-primary' : ''"
       >
         <UBadge
           v-if="plan.slug === featured && plan.trialDays > 0"
@@ -76,7 +76,7 @@ const planTarget = (p: Plan) => localePath(!signedIn.value ? '/app/auth/register
             {{ t('landing.yearlyBilled', { total: formatIDR(plan.priceYearly, locale) }) }}
           </p>
         </div>
-        <ul class="space-y-2 text-sm flex-1">
+        <ul class="space-y-2 text-sm flex-1 md:content-start">
           <li
             v-for="item in planLines(plan)"
             :key="item"

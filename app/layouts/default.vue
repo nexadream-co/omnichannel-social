@@ -65,7 +65,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => sectionObserver?.disconnect())
 
-const appVersion = useRuntimeConfig().public.appVersion
 const year = new Date().getFullYear()
 
 // Footer menu groups. Section links reuse the landing anchors; "Perusahaan" points at Nexadream's own site.
@@ -316,8 +315,6 @@ const socials = computed(() => {
             >
             Nexadream
           </a>
-          <span aria-hidden="true">·</span>
-          <span>v{{ appVersion }}</span>
         </p>
         <ThemeSwitch />
       </UContainer>

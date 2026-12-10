@@ -37,7 +37,7 @@ function choose(chip: { date: string, time: string }) {
       v-if="bestTime && bestSlot"
       type="button"
       class="flex w-full items-center gap-3 rounded-2xl p-3 text-left motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-primary"
-      :class="bestPicked ? 'bg-primary text-inverted' : 'bg-primary/10 hover:bg-primary/15'"
+      :class="bestPicked ? 'bg-primary text-inverted' : 'bg-elevated hover:bg-accented'"
       :aria-pressed="bestPicked"
       @click="choose(bestSlot)"
     >
