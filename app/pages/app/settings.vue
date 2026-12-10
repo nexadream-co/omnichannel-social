@@ -26,7 +26,7 @@ useUnsavedChanges(dirty)
 onMounted(async () => {
   const [row, site] = await Promise.all([
     apiFetch<{ name: string, timezone: IndonesianTimezone, niche: string | null, affiliatePrograms: Program[], deleteRequestedAt: string | null }>('/api/app/settings'),
-    $fetch<{ privacy: { deleteRequestSlaDays: number } }>('/api/public/site').catch(() => null)
+    apiFetch<{ privacy: { deleteRequestSlaDays: number } }>('/api/public/site').catch(() => null)
   ])
   Object.assign(state, { name: row.name, timezone: row.timezone, niche: row.niche ?? '', affiliatePrograms: row.affiliatePrograms })
   baseline.value = snapshot()

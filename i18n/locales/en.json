@@ -2419,5 +2419,28 @@
     "iosAfter": "below, then choose \"Add to Home Screen\".",
     "shareIcon": "the Share button",
     "done": "Socialz is on your home screen"
+  },
+  "blog": {
+    "title": "Blog",
+    "heading": "Socialz.id Blog",
+    "description": "Content tips, affiliate selling and how to use Socialz.id, written for new creators. Articles are in Bahasa Indonesia.",
+    "all": "All",
+    "readMinutes": "{n} min read",
+    "related": "Read next",
+    "toc": "Contents",
+    "empty": "No articles here yet.",
+    "categoryEyebrow": "Category",
+    "tagEyebrow": "Tag",
+    "tagTitle": "Articles tagged {name}",
+    "by": "By {name}",
+    "updated": "Updated {date}",
+    "back": "All articles",
+    "ctaTitle": "Ready to schedule your first post?",
+    "ctaBody": "Write a post once, pick a time, and let Socialz.id publish it. Free to start.",
+    "rss": "Follow via RSS",
+    "pageN": "Page {n}",
+    "tags": "Tags",
+    "breadcrumb": "Breadcrumb",
+    "share": "Share"
   }
 }

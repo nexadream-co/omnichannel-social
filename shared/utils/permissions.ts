@@ -20,7 +20,9 @@ export const PERMISSIONS = {
   'links': { read: 'links.read', write: 'links.write' },
   'hashtags': { read: 'hashtags.read', write: 'hashtags.write' },
   'moments': { read: 'moments.read', write: 'moments.write' },
-  'logs': { read: 'logs.read' }
+  'logs': { read: 'logs.read' },
+  'blog': { read: 'blog.read', write: 'blog.write' },
+  'api-keys': { read: 'api-keys.read', write: 'api-keys.write' }
 } as const
 
 type Groups = typeof PERMISSIONS
@@ -51,7 +53,9 @@ export const PERMISSION_GROUP_LABELS: Record<PermissionGroup, string> = {
   'links': 'Link & Etalase',
   'hashtags': 'Daftar tagar',
   'moments': 'Momen belanja',
-  'logs': 'Log error'
+  'logs': 'Log error',
+  'blog': 'Blog',
+  'api-keys': 'Kunci API'
 }
 
 export const PERMISSION_ACTION_LABELS = { read: 'Lihat', write: 'Ubah' } as const
@@ -72,8 +76,8 @@ export function adminPermissionKeys(): PermissionKey[] {
 }
 export function supportPermissionKeys(): PermissionKey[] {
   return [
-    // Log error holds raw platform messages and request details: admins only.
-    ...PERMISSION_KEYS.filter(key => key.endsWith('.read') && key !== 'reports.read' && key !== 'logs.read'),
+    // Log error holds raw platform messages and request details, and API keys act in the back office: admins only.
+    ...PERMISSION_KEYS.filter(key => key.endsWith('.read') && key !== 'reports.read' && key !== 'logs.read' && key !== 'api-keys.read'),
     'messages.write',
     'publishing.write'
   ]

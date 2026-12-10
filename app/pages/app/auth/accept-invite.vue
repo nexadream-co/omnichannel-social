@@ -18,7 +18,7 @@ const done = ref(false)
 onMounted(async () => {
   if (!token) return
   try {
-    preview.value = await $fetch<Preview>(`/api/public/invitations/${encodeURIComponent(token)}`)
+    preview.value = await apiFetch<Preview>(`/api/public/invitations/${encodeURIComponent(token)}`)
     state.name = preview.value.name ?? ''
   } catch {
     invalid.value = true

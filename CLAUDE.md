@@ -57,7 +57,7 @@ Nuxt 4 (Nitro) · Nuxt UI v4 · `@nuxtjs/i18n` (id default, en) · Drizzle ORM +
 ## Deliberately out of scope (do not half-build)
 
 - Mobile app, push notifications (FCM)
-- `/api/v1` and public API keys (post-v1 roadmap item, outline in `docs/ROADMAP.md`; do not start without the human)
+- `/api/v1` and public API keys (post-v1 roadmap item, outline in `docs/ROADMAP.md`; do not start without the human). Staff API keys for the back office (`/admin/api-keys`, `/api/admin-api/v1`) exist and are separate
 - Agency features beyond the plan-gated team page (client workspaces, approval flows, multi-workspace switching)
 - Unified DM/comment inbox
 - Recurring auto-debit billing (the Nexadream hub has no recurring API; renewal is a manual checkout with reminders)

@@ -84,6 +84,7 @@ const footerGroups = computed(() => [
   ] },
   { title: t('landing.footer.help'), links: [
     { label: t('landing.footer.helpCenter'), to: localePath('/page/bantuan') },
+    { label: t('landing.footer.blog'), to: localePath('/blog') },
     { label: t('landing.nav.contact'), to: sectionLink('kontak') },
     signedIn.value
       ? { label: t('landing.ctaApp'), to: localePath('/app') }
@@ -92,7 +93,6 @@ const footerGroups = computed(() => [
   { title: t('landing.footer.company'), links: [
     { label: t('landing.footer.about'), to: 'https://nexadream.id', external: true },
     { label: t('landing.footer.otherProducts'), to: 'https://nexadream.id/products', external: true },
-    { label: t('landing.footer.blog'), to: 'https://blog.nexadream.id', external: true },
     { label: t('landing.footer.careers'), to: 'https://nexadream.id/careers', external: true }
   ] },
   { title: t('landing.footer.legal'), links: [

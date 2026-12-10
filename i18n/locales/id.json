@@ -2419,5 +2419,28 @@
     "iosAfter": "di bawah, lalu pilih \"Tambah ke Layar Utama\".",
     "shareIcon": "tombol Bagikan",
     "done": "Socialz terpasang di layar utama"
+  },
+  "blog": {
+    "title": "Blog",
+    "heading": "Blog Socialz.id",
+    "description": "Tips konten, jualan afiliasi dan cara memakai Socialz.id, ditulis untuk kreator pemula.",
+    "all": "Semua",
+    "readMinutes": "{n} menit baca",
+    "related": "Baca juga",
+    "toc": "Daftar isi",
+    "empty": "Belum ada artikel di sini.",
+    "categoryEyebrow": "Kategori",
+    "tagEyebrow": "Tag",
+    "tagTitle": "Artikel dengan tag {name}",
+    "by": "Oleh {name}",
+    "updated": "Diperbarui {date}",
+    "back": "Semua artikel",
+    "ctaTitle": "Siap jadwalkan konten pertamamu?",
+    "ctaBody": "Buat postingan sekali, pilih jamnya, dan biarkan Socialz.id menerbitkannya. Gratis untuk mulai.",
+    "rss": "Ikuti lewat RSS",
+    "pageN": "Halaman {n}",
+    "tags": "Tag",
+    "breadcrumb": "Jejak halaman",
+    "share": "Bagikan"
   }
 }

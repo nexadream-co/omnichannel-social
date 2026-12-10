@@ -1,4 +1,5 @@
 import type { JobHandler } from '../types'
+import { blogAutopublishJob } from '../../blog/service'
 import { mediaWatchdogJob, processMediaJob, purgeMediaJob } from '../../media/service'
 import { dmSendJob } from '../../autoreply/send'
 import { billingDailyJob, renewalRemindersJob } from '../../billing-jobs'
@@ -45,5 +46,6 @@ export const handlers: Record<string, JobHandler> = {
   'hashtags.signals': hashtagSignalsJob,
   'planner.weekly': plannerWeeklyJob,
   'planner.reminders': plannerRemindersJob,
-  'news.refresh': newsRefreshJob
+  'news.refresh': newsRefreshJob,
+  'blog.autopublish': blogAutopublishJob
 }
