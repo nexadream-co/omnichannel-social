@@ -2419,5 +2419,10 @@
     "iosAfter": "below, then choose \"Add to Home Screen\".",
     "shareIcon": "the Share button",
     "done": "Socialz is on your home screen"
+  },
+  "media": {
+    "uploadRejected": "Storage refused the file (code {status}). Try again; if it keeps failing, contact us.",
+    "uploadNetwork": "The connection dropped while uploading. Check your internet and try again.",
+    "processingStuck": "This file took too long to process. Remove it and upload again."
   }
 }

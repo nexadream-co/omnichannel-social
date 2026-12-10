@@ -432,7 +432,7 @@ async function makeIdeas() {
       ref="file"
       type="file"
       multiple
-      accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,video/mp4,video/quicktime"
+      accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,video/mp4,video/quicktime,video/x-m4v,video/webm,video/3gpp,.mov,.m4v,.3gp"
       class="hidden"
       @change="onFiles"
     >

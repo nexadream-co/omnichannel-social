@@ -2419,5 +2419,10 @@
     "iosAfter": "di bawah, lalu pilih \"Tambah ke Layar Utama\".",
     "shareIcon": "tombol Bagikan",
     "done": "Socialz terpasang di layar utama"
+  },
+  "media": {
+    "uploadRejected": "Penyimpanan menolak file (kode {status}). Coba unggah lagi; kalau tetap gagal, hubungi kami.",
+    "uploadNetwork": "Koneksi terputus saat mengunggah. Cek internetmu lalu coba lagi.",
+    "processingStuck": "File terlalu lama diproses. Hapus lalu unggah lagi."
   }
 }

@@ -14,7 +14,7 @@ export interface FileDropOptions {
 export function useFileDrop(target: MaybeRefOrGetter<HTMLElement | null | undefined>, opts: FileDropOptions) {
   const accepts = (mime: string) => !opts.accept?.length || opts.accept.some(prefix => mime.startsWith(prefix))
   const pick = (files: File[] | FileList | null | undefined): File[] => {
-    const accepted = Array.from(files ?? []).filter(file => accepts(file.type))
+    const accepted = Array.from(files ?? []).filter(file => accepts(file.type || mediaMimeOf(file, file.name)))
     return opts.multiple === false ? accepted.slice(0, 1) : accepted
   }
 

@@ -17,9 +17,9 @@ import { storage } from '../services/storage'
 import type { ProcessRequest, ProcessResult } from './ffmpeg-args'
 import { imageDimensions, jpegNeedsRotation } from './image-header'
 
-export const MEDIA_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'video/mp4', 'video/quicktime'] as const
+export const MEDIA_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif', 'video/mp4', 'video/quicktime', 'video/x-m4v', 'video/webm', 'video/3gpp'] as const
 export const MEDIA_MAX_BYTES = 300 * 1024 * 1024
-const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'video/mp4': 'mp4', 'video/quicktime': 'mov' }
+const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heif', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/x-m4v': 'm4v', 'video/webm': 'webm', 'video/3gpp': '3gp' }
 const WATCHDOG_MS = 35 * 60_000
 const INLINE_MAX_BYTES = 8 * 1024 * 1024
 const INLINE_MAX_PX = 4096
@@ -31,7 +31,8 @@ const FAILURE_COPY: Record<string, string> = {
   unsupported: 'Format file ini belum didukung. Pakai foto JPG/PNG atau video MP4/MOV.',
   failed: 'File gagal diproses. Coba unggah lagi.',
   timeout: 'File terlalu lama diproses. Coba unggah lagi.',
-  source_gone: 'Video aslinya sudah dihapus, jadi hasil edit tidak bisa dibuat.'
+  source_gone: 'Video aslinya sudah dihapus, jadi hasil edit tidak bisa dibuat.',
+  processor_down: 'Pengolah video sedang tidak bisa dihubungi. Coba unggah lagi beberapa menit lagi.'
 }
 
 type MediaRow = typeof mediaAssets.$inferSelect
@@ -272,15 +273,23 @@ async function submit(db: Database, row: MediaRow) {
   }
   const outputs: ProcessRequest['outputs'] = [await output('main', outKey, contentType)]
   if (posterKey) outputs.push(await output('poster', posterKey, 'image/jpeg'))
-  await mediaProcessor().submit({
-    assetId: row.id, ref, kind: row.kind,
-    sourceUrl: await storage().presignGet({ key: sourceKey, ttlSeconds: 3600 }),
-    callbackUrl: `${env().siteUrl}/api/internal/media/callback`,
-    outputs,
-    ...(editing
-      ? { edit: { spec: row.editSpec!, overlayUrl: overlay ? await storage().presignGet({ key: overlay, ttlSeconds: 3600 }) : null } }
-      : {})
-  })
+  try {
+    await mediaProcessor().submit({
+      assetId: row.id, ref, kind: row.kind,
+      sourceUrl: await storage().presignGet({ key: sourceKey, ttlSeconds: 3600 }),
+      callbackUrl: `${env().siteUrl}/api/internal/media/callback`,
+      outputs,
+      ...(editing
+        ? { edit: { spec: row.editSpec!, overlayUrl: overlay ? await storage().presignGet({ key: overlay, ttlSeconds: 3600 }) : null } }
+        : {})
+    })
+  } catch (error) {
+    // The processor never took the job (down, cold start timed out): forget this submission so a retry can send it
+    // again. Without this the row kept processorRef, every retry returned early and the video stayed "diproses" forever.
+    await db.update(mediaAssets).set({ processorRef: null, processorSubmittedAt: null, updatedAt: new Date() })
+      .where(and(eq(mediaAssets.id, row.id), eq(mediaAssets.processorRef, ref)))
+    throw error
+  }
   await enqueue(db, 'media.watchdog', { mediaId: row.id, workspaceId: row.workspaceId, ref }, { runAt: new Date(Date.now() + WATCHDOG_MS), singletonKey: ref })
 }
 
@@ -303,7 +312,13 @@ export const processMediaJob: JobHandler = async (job, ctx) => {
       return
     }
   }
-  await submit(db, row)
+  try {
+    await submit(db, row)
+  } catch (error) {
+    if (job.attempts < job.maxAttempts) throw error
+    ctx.log.error('media.processor_unreachable', { mediaId: row.id, error })
+    await failAsset(db, row, 'processor_down')
+  }
 }
 
 /** The signed callback from the processor. Applies the result only if the submission still matches. */
@@ -364,6 +379,12 @@ export const mediaWatchdogJob: JobHandler = async (job, ctx) => {
     return
   }
   ctx.log.warn('media.watchdog_resubmit', { mediaId: row.id })
-  await submit(db, row)
+  // Mark first: submit() writes a new processorRef, and a failed resubmit must not be retried a second time.
   await db.update(mediaAssets).set({ variants: sql`${mediaAssets.variants} || '{"resubmitted": true}'::jsonb` }).where(eq(mediaAssets.id, row.id))
+  try {
+    await submit(db, { ...row, variants: { ...variantsOf(row), resubmitted: true } })
+  } catch (error) {
+    ctx.log.error('media.processor_unreachable', { mediaId: row.id, error })
+    await failAsset(db, row, 'processor_down')
+  }
 }

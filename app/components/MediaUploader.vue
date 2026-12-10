@@ -49,14 +49,17 @@ function fromView(media: MediaView): Partial<UploadItem> {
 
 async function waitReady(key: string, mediaId: string) {
   const media = await uploads.waitReady(mediaId, percent => patch(key, { processing: percent }))
-  if (!media) return
+  if (!media) {
+    patch(key, { status: 'failed', error: t('media.processingStuck') })
+    return
+  }
   const current = items.value.find(i => i.key === key)
   patch(key, { ...fromView(media), previewUrl: media.url ?? current?.previewUrl ?? null })
 }
 
 async function upload(file: File) {
   const key = `${Date.now()}-${Math.random()}`
-  const kind = file.type.startsWith('video/') ? 'video' : 'image'
+  const kind = mediaMimeOf(file, file.name).startsWith('video/') ? 'video' : 'image'
   items.value = [...items.value, { key, mediaId: null, previewUrl: kind === 'image' ? URL.createObjectURL(file) : null, kind, mime: file.type, bytes: file.size, status: 'uploading', progress: 0, error: null }]
   try {
     const mediaId = await uploads.upload(file, { filename: file.name, onUploaded: id => patch(key, { mediaId: id }), onProgress: progress => patch(key, { progress }) })
@@ -272,7 +275,7 @@ defineExpose({ edit, addFromLibrary, addFiles })
       ref="file"
       type="file"
       multiple
-      accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,video/mp4,video/quicktime"
+      accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,video/mp4,video/quicktime,video/x-m4v,video/webm,video/3gpp,.mov,.m4v,.3gp"
       class="hidden"
       @change="onFiles"
     >

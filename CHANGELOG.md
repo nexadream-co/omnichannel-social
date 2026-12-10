@@ -7,6 +7,7 @@ office (`/admin/changelog` renders this file).
 
 ## 0.1.0 (Draft)
 
+- **Video uploads no longer hang or fail silently.** When the media processor could not be reached (down, a cold start that timed out, or `npm run media:dev` not running locally), the asset kept its submission id, every retry of `media.process` returned early and the video stayed "Sedang diproses" forever. A failed submission is now forgotten so the retry sends it again; after the last attempt (and when the watchdog's resubmit fails) the video is marked failed with "Pengolah video sedang tidak bisa dihubungi…". The browser names the step that failed (storage refused the file with its code, or the connection dropped / was blocked) instead of "Terjadi kesalahan", a video that never finishes is marked failed after 30 minutes, and videos without a browser type (.mov on Windows, files from chat apps) or in M4V, WebM and 3GP are accepted, because the processor converts every video to MP4 anyway.
 - **Cool light palette.** In light mode the creator console and the public pages sit on a cool grey canvas (`#f1f4f8`) instead of warm oat, with slate neutrals, cool surface and border tints, and a blue-grey card shadow. Dark mode keeps its surfaces.
 - **UX audit fixes (creator app).**
   - Icons ship in the client bundle (`icon.clientBundle` scans `app/` and `shared/`), so menu and button icons no longer pop in after the page.
