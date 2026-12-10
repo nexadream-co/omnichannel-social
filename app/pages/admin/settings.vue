@@ -40,7 +40,8 @@ async function load() {
 }
 onMounted(load)
 
-const tabs = computed(() => SETTING_GROUPS.map(value => ({ value, label: SETTING_GROUP_META[value].label, icon: SETTING_GROUP_META[value].icon })))
+// Keys live on their own page (Integrasi), with callback addresses and where each value comes from.
+const tabs = computed(() => (SETTING_GROUPS.filter(value => value !== 'credentials') as SettingGroup[]).map(value => ({ value, label: SETTING_GROUP_META[value].label, icon: SETTING_GROUP_META[value].icon })))
 const fields = computed(() => catalog.value.filter(def => def.group === group.value))
 
 async function save() {

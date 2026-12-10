@@ -62,8 +62,12 @@ export async function hasPassword(userId: string): Promise<boolean> {
   return rows.some(row => Boolean(row.password))
 }
 
-export function availableSocialProviders(): ('google')[] {
-  return env().GOOGLE_CLIENT_ID && env().GOOGLE_CLIENT_SECRET ? ['google'] : []
+export function availableSocialProviders(): ('google' | 'facebook')[] {
+  const config = env()
+  return [
+    ...(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET ? ['google' as const] : []),
+    ...(config.FACEBOOK_LOGIN_APP_ID && config.FACEBOOK_LOGIN_APP_SECRET ? ['facebook' as const] : [])
+  ]
 }
 
 /** Server-side email sign-up for registerCreator(); returns the Set-Cookie headers of the new session. */

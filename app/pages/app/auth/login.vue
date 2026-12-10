@@ -8,7 +8,6 @@ const localePath = useLocalePath()
 const route = useRoute()
 const auth = useCreatorAuth()
 const { captcha, captchaReady, captchaHeaders, resetCaptcha } = useHumanCheck()
-const googleEnabled = useRuntimeConfig().public.googleEnabled
 useHead({ title: () => t('auth.loginTitle') })
 
 const schema = computed(() => z.object({
@@ -22,7 +21,9 @@ const errorKey = ref<string | null>(null)
 const callbackErrors: Record<string, string> = {
   cancelled: 'authError.cancelled',
   unavailable: 'authError.unavailable',
-  account_inactive: 'authError.accountInactive'
+  account_inactive: 'authError.accountInactive',
+  // Facebook accounts made with a phone number have no email to sign in with.
+  email_not_found: 'authError.socialNoEmail'
 }
 const callbackError = computed(() => {
   const code = String(route.query.error ?? '')
@@ -41,11 +42,6 @@ async function onSubmit() {
   }
   markGreeting()
   await navigateTo(safeRedirect(route.query.redirect, localePath('/app')))
-}
-
-function google() {
-  markGreeting()
-  return auth.signInWithGoogle(safeRedirect(route.query.redirect, '/app'))
 }
 </script>
 
@@ -69,18 +65,10 @@ function google() {
         :title="t((errorKey || callbackError)!)"
       />
 
-      <template v-if="googleEnabled">
-        <UButton
-          block
-          color="neutral"
-          variant="outline"
-          icon="i-simple-icons-google"
-          size="lg"
-          :label="t('auth.googleButton')"
-          @click="google"
-        />
-        <USeparator :label="t('common.or')" />
-      </template>
+      <SocialSignIn
+        :redirect="safeRedirect(route.query.redirect, '/app')"
+        @start="markGreeting"
+      />
 
       <UForm
         :schema="schema"

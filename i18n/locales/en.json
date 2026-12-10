@@ -123,15 +123,16 @@
     "hidePassword": "Hide password",
     "strengthWeak": "Weak",
     "strengthFair": "Fair",
-    "strengthStrong": "Strong"
+    "strengthStrong": "Strong",
+    "facebookButton": "Continue with Facebook"
   },
   "authError": {
     "invalidCredentials": "Wrong email or password.",
     "rateLimited": "Too many attempts. Try again in a few minutes.",
     "emailTaken": "This email is already registered. Please sign in.",
     "invalidToken": "This link is no longer valid. Please request a new one.",
-    "cancelled": "Google sign-in was cancelled.",
-    "unavailable": "Google sign-in is unavailable right now. Try email instead.",
+    "cancelled": "Signing in with Google or Facebook was cancelled.",
+    "unavailable": "Signing in with Google or Facebook is unavailable right now. Try email instead.",
     "accountInactive": "This account is inactive. Contact the Socialz.id team.",
     "generic": "Something went wrong. Please try again shortly.",
     "acceptTerms": "You need to accept the terms.",
@@ -140,7 +141,8 @@
     "passwordShort": "Password must be at least 8 characters.",
     "offline": "You are offline. Check your connection and try again.",
     "reload": "This page needs a reload. Reload it and try again.",
-    "captcha": "The security check failed. Reload the page and try again."
+    "captcha": "The security check failed. Reload the page and try again.",
+    "socialNoEmail": "Your Facebook account has no email. Sign in with Google or sign up with email."
   },
   "home": {
     "greeting": "Hi, {name}!",

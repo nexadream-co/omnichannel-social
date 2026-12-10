@@ -1,6 +1,8 @@
+import { CREDENTIAL_FIELDS } from './credentials'
+
 export type SettingType = 'string' | 'number' | 'boolean' | 'json' | 'secret' | 'text' | 'select'
 
-export const SETTING_GROUPS = ['company', 'email', 'billing', 'privacy', 'app', 'channels'] as const
+export const SETTING_GROUPS = ['company', 'email', 'billing', 'privacy', 'app', 'channels', 'credentials'] as const
 export type SettingGroup = (typeof SETTING_GROUPS)[number]
 
 export interface SettingDef {
@@ -20,7 +22,8 @@ export const SETTING_GROUP_META: Record<SettingGroup, { label: string, descripti
   billing: { label: 'Penagihan', description: 'Aturan uji coba, masa tenggang, pengingat perpanjangan dan penurunan paket.', icon: 'i-lucide-credit-card' },
   privacy: { label: 'Privasi & data', description: 'Kebijakan penyimpanan data kreator dan pengunjung.', icon: 'i-lucide-shield-check' },
   app: { label: 'Aplikasi', description: 'Perilaku aplikasi web.', icon: 'i-lucide-settings-2' },
-  channels: { label: 'Kanal & otomasi', description: 'Saklar darurat publikasi dan Balas Otomatis, serta daftar domain afiliasi.', icon: 'i-lucide-radio-tower' }
+  channels: { label: 'Kanal & otomasi', description: 'Saklar darurat publikasi dan Balas Otomatis, serta daftar domain afiliasi.', icon: 'i-lucide-radio-tower' },
+  credentials: { label: 'Integrasi', description: 'Kunci login sosial, Turnstile dan aplikasi media sosial. Diatur di halaman Integrasi.', icon: 'i-lucide-key-round' }
 }
 
 const TIMEZONE_OPTIONS = [
@@ -83,7 +86,9 @@ export const SETTINGS_CATALOG: SettingDef[] = [
   { key: 'channels.autoReply.maxDmsPerAccountPerHour', group: 'channels', type: 'number', label: 'Maks DM per akun per jam', default: '60' },
   { key: 'channels.links.affiliateAllowlist', group: 'channels', type: 'json', label: 'Domain afiliasi yang diizinkan', default: JSON.stringify(AFFILIATE_ALLOWLIST) },
   { key: 'channels.hashtags.threadsSearchEnabled', group: 'channels', type: 'boolean', label: 'Riset tagar memakai pencarian Threads', hint: 'Nyalakan setelah Meta menyetujui izin threads_keyword_search.', default: 'false' },
-  { key: 'channels.links.freePlanAllowlistOnly', group: 'channels', type: 'boolean', label: 'Paket tanpa "link ke situs mana saja" hanya boleh domain afiliasi', default: 'true' }
+  { key: 'channels.links.freePlanAllowlistOnly', group: 'channels', type: 'boolean', label: 'Paket tanpa "link ke situs mana saja" hanya boleh domain afiliasi', default: 'true' },
+  // credentials (admin → Integrasi; empty = the env variable of the same field)
+  ...CREDENTIAL_FIELDS.map((field): SettingDef => ({ key: field.key, group: 'credentials', type: field.secret ? 'secret' : 'string', label: field.label, default: '', ...(field.secret ? { isSecret: true } : {}) }))
 ]
 
 export const SETTINGS_BY_KEY: Record<string, SettingDef> = Object.fromEntries(SETTINGS_CATALOG.map(def => [def.key, def]))

@@ -138,6 +138,8 @@ LINKEDIN_API_VERSION                     # YYYYMM of LinkedIn's versioned API; m
 
 A platform whose keys are empty shows under "Segera hadir" on Akun Sosial instead of a connect button.
 
+All of these keys (plus Google / Facebook sign-in and Turnstile) can also be saved in **/admin → Integrasi**, which stores them encrypted in the database and lists the exact callback addresses to register. A value saved there wins over the variable; an empty field falls back to it. Changes apply within a minute, without a redeploy.
+
 `nuxt.config.ts` allows the host of `NUXT_PUBLIC_SITE_URL` in the Vite dev server, so no other change is needed.
 
 **5. Register the addresses in the Meta app dashboard** (developers.facebook.com/apps). Meta compares them **exactly**: `https`, no trailing `/`, no spaces.

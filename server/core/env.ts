@@ -17,6 +17,10 @@ const schema = z.object({
   BETTER_AUTH_SECRET: z.string().default(''),
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
+  FACEBOOK_LOGIN_APP_ID: z.string().default(''),
+  FACEBOOK_LOGIN_APP_SECRET: z.string().default(''),
+  /** Cloudflare Turnstile site key (public); read from NUXT_PUBLIC_TURNSTILE_SITE_KEY when this is empty. */
+  TURNSTILE_SITE_KEY: z.string().default(''),
   /** Cloudflare Turnstile secret; empty turns the human check off (the site key is NUXT_PUBLIC_TURNSTILE_SITE_KEY). */
   TURNSTILE_SECRET_KEY: z.string().default(''),
   SETTINGS_SECRET: z.string().default(''),
@@ -90,6 +94,8 @@ export type Env = Omit<z.infer<typeof schema>, 'STORAGE_DRIVER'> & {
 const REQUIRED_IN_PRODUCTION = ['BETTER_AUTH_SECRET', 'SETTINGS_SECRET', 'CRON_SECRET', 'INTERNAL_SIGNING_SECRET'] as const
 
 let cached: Env | undefined
+let overlay: Partial<Record<keyof Env, string>> = {}
+let merged: Env | undefined
 
 /**
  * Parses process.env once per function instance (docs/blueprint/19 §2 rule 8).
@@ -111,6 +117,7 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   const siteUrl = value.NUXT_PUBLIC_SITE_URL.replace(/\/+$/, '')
   return {
     ...value,
+    TURNSTILE_SITE_KEY: value.TURNSTILE_SITE_KEY || source.NUXT_PUBLIC_TURNSTILE_SITE_KEY || '',
     STORAGE_DRIVER: value.STORAGE_DRIVER || (value.BLOB_READ_WRITE_TOKEN ? 'vercel-blob' : 'r2'),
     isProduction,
     siteUrl,
@@ -119,7 +126,28 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   }
 }
 
+/**
+ * The parsed env with the provider keys saved in the back office laid over it (server/core/credentials.ts keeps the
+ * overlay fresh). Only credential fields are ever overlaid; everything else comes from process.env alone.
+ */
 export function env(): Env {
+  cached ??= loadEnv()
+  merged ??= { ...cached, ...overlay } as Env
+  return merged
+}
+
+/** Replaces the credential overlay (non-empty values only). Returns true when something changed. */
+export function setEnvOverlay(next: Partial<Record<keyof Env, string>>): boolean {
+  const before = JSON.stringify(overlay)
+  const after = JSON.stringify(next)
+  if (before === after) return false
+  overlay = { ...next }
+  merged = undefined
+  return true
+}
+
+/** The env value without the overlay (the admin page says where a key comes from). */
+export function rawEnv(): Env {
   cached ??= loadEnv()
   return cached
 }
@@ -127,4 +155,6 @@ export function env(): Env {
 /** Tests only. */
 export function resetEnvCache() {
   cached = undefined
+  merged = undefined
+  overlay = {}
 }

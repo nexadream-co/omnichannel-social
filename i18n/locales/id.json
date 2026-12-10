@@ -123,15 +123,16 @@
     "hidePassword": "Sembunyikan kata sandi",
     "strengthWeak": "Lemah",
     "strengthFair": "Cukup",
-    "strengthStrong": "Kuat"
+    "strengthStrong": "Kuat",
+    "facebookButton": "Lanjutkan dengan Facebook"
   },
   "authError": {
     "invalidCredentials": "Email atau kata sandi salah.",
     "rateLimited": "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
     "emailTaken": "Email sudah terdaftar. Silakan masuk.",
     "invalidToken": "Tautan sudah tidak berlaku. Silakan minta tautan baru.",
-    "cancelled": "Masuk dengan Google dibatalkan.",
-    "unavailable": "Masuk dengan Google sedang tidak tersedia. Coba pakai email.",
+    "cancelled": "Masuk dengan Google atau Facebook dibatalkan.",
+    "unavailable": "Masuk dengan Google atau Facebook sedang tidak tersedia. Coba pakai email.",
     "accountInactive": "Akun ini tidak aktif. Hubungi tim Socialz.id.",
     "generic": "Terjadi kesalahan. Coba lagi sebentar lagi.",
     "acceptTerms": "Kamu perlu menyetujui syarat & ketentuan.",
@@ -140,7 +141,8 @@
     "passwordShort": "Kata sandi minimal 8 karakter.",
     "offline": "Kamu sedang offline. Cek koneksi lalu coba lagi.",
     "reload": "Halaman ini perlu dimuat ulang. Muat ulang lalu coba lagi.",
-    "captcha": "Pemeriksaan keamanan gagal. Muat ulang halaman lalu coba lagi."
+    "captcha": "Pemeriksaan keamanan gagal. Muat ulang halaman lalu coba lagi.",
+    "socialNoEmail": "Akun Facebook-mu tidak punya email. Masuk dengan Google atau daftar pakai email."
   },
   "home": {
     "greeting": "Halo, {name}!",

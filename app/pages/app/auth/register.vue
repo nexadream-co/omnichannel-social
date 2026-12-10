@@ -9,7 +9,6 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const auth = useCreatorAuth()
 const { captcha, captchaReady, captchaHeaders, resetCaptcha } = useHumanCheck()
-const googleEnabled = useRuntimeConfig().public.googleEnabled
 useHead({ title: () => t('auth.registerTitle') })
 
 const schema = computed(() => z.object({
@@ -61,18 +60,7 @@ async function onSubmit() {
         :title="errorMessage"
       />
 
-      <template v-if="googleEnabled">
-        <UButton
-          block
-          color="neutral"
-          variant="outline"
-          icon="i-simple-icons-google"
-          size="lg"
-          :label="t('auth.googleButton')"
-          @click="auth.signInWithGoogle('/app?welcome=1')"
-        />
-        <USeparator :label="t('common.or')" />
-      </template>
+      <SocialSignIn redirect="/app?welcome=1" />
 
       <UForm
         :schema="schema"

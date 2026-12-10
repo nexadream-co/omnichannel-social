@@ -8,10 +8,10 @@
 const props = defineProps<{ action: string }>()
 const token = defineModel<string>({ default: '' })
 
-const config = useRuntimeConfig()
+const authOptions = useAuthOptions()
 const colorMode = useColorMode()
 const { locale } = useI18n()
-const siteKey = config.public.turnstileSiteKey as string
+const siteKey = authOptions.siteKey
 const el = useTemplateRef<HTMLDivElement>('el')
 let widgetId: string | undefined
 // The answer the widget gave last; cleared by the widget itself on expiry or error, so only a form clearing it resets.
@@ -44,12 +44,14 @@ function loadTurnstile(): Promise<Turnstile> {
 
 const failed = ref(false)
 onMounted(async () => {
-  if (!siteKey || !el.value) return
+  await authOptions.load()
+  await nextTick()
+  if (!siteKey.value || !el.value) return
   try {
     const turnstile = await loadTurnstile()
     if (!el.value) return
     widgetId = turnstile.render(el.value, {
-      'sitekey': siteKey,
+      'sitekey': siteKey.value,
       'action': props.action,
       'theme': colorMode.value === 'dark' ? 'dark' : 'light',
       'language': locale.value,

@@ -39,10 +39,8 @@ export default defineNuxtConfig({
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost:3000',
       shortUrl: process.env.NUXT_PUBLIC_SHORT_URL || 'http://localhost:3000',
       appEnv: process.env.NUXT_PUBLIC_APP_ENV || 'development',
-      appVersion: pkg.version,
-      googleEnabled: Boolean(process.env.GOOGLE_CLIENT_ID),
-      // Cloudflare Turnstile site key (public). Empty: no human check widget (TURNSTILE_SECRET_KEY must be empty too).
-      turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY || ''
+      appVersion: pkg.version
+      // Sign-in buttons and the Turnstile site key are read at runtime from /api/public/auth-options (admin → Integrasi).
     }
   },
   routeRules: {

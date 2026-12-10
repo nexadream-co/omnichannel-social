@@ -14,6 +14,7 @@ export const CREATOR_BASE_PATH = '/api/app/auth'
 function createCreatorAuth() {
   const config = env()
   const googleEnabled = Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET)
+  const facebookEnabled = Boolean(config.FACEBOOK_LOGIN_APP_ID && config.FACEBOOK_LOGIN_APP_SECRET)
   return betterAuth({
     appName: 'Socialz.id',
     baseURL: config.siteUrl,
@@ -55,11 +56,14 @@ function createCreatorAuth() {
         })
       }
     },
-    socialProviders: googleEnabled
-      ? { google: { clientId: config.GOOGLE_CLIENT_ID, clientSecret: config.GOOGLE_CLIENT_SECRET, prompt: 'select_account' } }
-      : {},
+    // Keys come from admin → Integrasi or the env (server/core/credentials.ts); the instance is rebuilt when they change.
+    socialProviders: {
+      ...(googleEnabled ? { google: { clientId: config.GOOGLE_CLIENT_ID, clientSecret: config.GOOGLE_CLIENT_SECRET, prompt: 'select_account' as const } } : {}),
+      ...(facebookEnabled ? { facebook: { clientId: config.FACEBOOK_LOGIN_APP_ID, clientSecret: config.FACEBOOK_LOGIN_APP_SECRET, scope: ['email', 'public_profile'] } } : {})
+    },
     account: {
-      accountLinking: { enabled: true, trustedProviders: ['google'], allowDifferentEmails: false }
+      // Both providers verify the email they return, so a sign-in with the same email joins the existing account.
+      accountLinking: { enabled: true, trustedProviders: ['google', 'facebook'], allowDifferentEmails: false }
     },
     user: {
       additionalFields: {
@@ -87,7 +91,7 @@ function createCreatorAuth() {
         create: {
           after: async (user, ctx) => {
             // Email sign-up is provisioned by registerCreator() with the form's timezone; every other path
-            // (Google) is provisioned here, so every creator always has a workspace (docs/blueprint/03 §5).
+            // (Google, Facebook) is provisioned here, so every creator always has a workspace (docs/blueprint/03 §5).
             if (ctx?.path === '/sign-up/email') return
             const core = baseContext()
             const input = { name: user.name, email: user.email, viaOAuth: true }
@@ -128,4 +132,9 @@ export function creatorAuth(): CreatorAuth {
   const g = globalThis as G
   g[key] ??= createCreatorAuth()
   return g[key]!
+}
+
+/** The next call builds a fresh instance (sign-in provider keys changed). */
+export function resetCreatorAuth() {
+  (globalThis as G)[key] = undefined
 }

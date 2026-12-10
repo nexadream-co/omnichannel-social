@@ -44,8 +44,8 @@ export function useCreatorAuth() {
     await base.fetchProfile()
   }
 
-  function signInWithGoogle(redirect = '/app') {
-    return base.client().signIn.social({ provider: 'google', callbackURL: redirect, errorCallbackURL: '/app/auth/login' })
+  function signInWithSocial(provider: 'google' | 'facebook', redirect = '/app') {
+    return base.client().signIn.social({ provider, callbackURL: redirect, errorCallbackURL: '/app/auth/login' })
   }
 
   async function verifyEmail(token: string) {
@@ -59,5 +59,5 @@ export function useCreatorAuth() {
     return { ok: !error, code: error?.code }
   }
 
-  return { ...base, workspace, emailVerified, impersonating, hasAbility, signUp, signInWithGoogle, verifyEmail, resendVerification }
+  return { ...base, workspace, emailVerified, impersonating, hasAbility, signUp, signInWithSocial, verifyEmail, resendVerification }
 }

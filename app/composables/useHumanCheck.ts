@@ -4,10 +4,11 @@
  * answer works once; clearing it makes the widget fetch a new one).
  */
 export function useHumanCheck() {
-  const enabled = Boolean(useRuntimeConfig().public.turnstileSiteKey)
+  const { siteKey, options } = useAuthOptions()
   const captcha = ref('')
-  const captchaReady = computed(() => !enabled || Boolean(captcha.value))
-  const captchaHeaders = (): Record<string, string> => (enabled && captcha.value ? { 'x-captcha-response': captcha.value } : {})
+  // Until the options arrive the form waits, so a submit never goes out without the answer the server asks for.
+  const captchaReady = computed(() => Boolean(options.value) && (!siteKey.value || Boolean(captcha.value)))
+  const captchaHeaders = (): Record<string, string> => (siteKey.value && captcha.value ? { 'x-captcha-response': captcha.value } : {})
   function resetCaptcha() {
     captcha.value = ''
   }
