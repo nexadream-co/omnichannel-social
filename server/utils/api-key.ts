@@ -1,31 +1,20 @@
 import type { H3Event } from 'h3'
+import type { ApiKeyScope } from '../../shared/utils/api-keys'
 import { authenticateApiKey } from '../core/api-keys'
-import { findOperation } from '../core/api/operations'
-import type { WorkspaceContext } from '../core/context'
+import type { StaffContext } from '../core/context'
+import { appError } from '../core/errors'
+import { requestContext } from './context'
 
-/** Bearer-key auth for /api/v1 and /api/mcp. A 401 says how to authenticate (RFC 6750). */
-export async function requireApiContext(event: H3Event): Promise<WorkspaceContext> {
-  if (event.context.apiContext) return event.context.apiContext as WorkspaceContext
-  try {
-    const ctx = await authenticateApiKey(requestContext(event), getRequestHeader(event, 'authorization'))
-    event.context.apiContext = ctx
-    return ctx
-  } catch (error) {
-    if ((error as { statusCode?: number }).statusCode === 401) setResponseHeader(event, 'www-authenticate', 'Bearer realm="socialz"')
-    throw error
-  }
+/** `Authorization: Bearer sza_…` (or `X-Api-Key: sza_…`) → staff context limited to the key's scopes. 403 without the scope. */
+export async function requireApiKey(event: H3Event, scope?: ApiKeyScope): Promise<StaffContext> {
+  const ctx = (event.context.apiKeyContext as StaffContext | undefined) ?? await authenticateApiKey(requestContext(event), readApiKey(event))
+  event.context.apiKeyContext = ctx
+  if (scope && !ctx.permissions.has(scope)) throw appError(403, `Kunci API ini tidak punya akses "${scope}".`, 'FORBIDDEN', { permission: scope })
+  return ctx
 }
 
-/** Runs one API operation (server/core/api/operations.ts) from a REST route; input comes from the route, query or body. */
-export async function runApiOperation(event: H3Event, name: string, input: Record<string, unknown>) {
-  const op = findOperation(name)
-  if (!op) throw createError({ statusCode: 500 })
-  const ctx = await requireApiContext(event)
-  return op.run(ctx, parseOrThrow(op.input, input))
-}
-
-export async function apiJsonBody(event: H3Event): Promise<Record<string, unknown>> {
-  assertJsonRequest(event)
-  const body = await readBody(event).catch(() => undefined)
-  return body && typeof body === 'object' && !Array.isArray(body) ? body as Record<string, unknown> : {}
+function readApiKey(event: H3Event): string | null {
+  const header = getRequestHeader(event, 'authorization')
+  const bearer = header && /^Bearer\s+(\S+)$/i.exec(header.trim())?.[1]
+  return bearer || getRequestHeader(event, 'x-api-key')?.trim() || null
 }

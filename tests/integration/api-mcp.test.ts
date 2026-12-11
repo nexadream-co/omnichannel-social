@@ -1,11 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { authenticateApiKey, createApiKey, listApiKeys, revokeApiKey } from '../../server/core/api-keys'
+import { authenticateApiKey, createApiKey, listApiKeys, revokeApiKey } from '../../server/core/api/keys'
 import { handleMcpBody } from '../../server/core/api/mcp'
 import { findOperation } from '../../server/core/api/operations'
 import type { WorkspaceContext } from '../../server/core/context'
 import { closeDb, getDb } from '../../server/core/db/client'
-import { apiKeys, plans, subscriptions, users, workspaceMembers } from '../../server/core/db/schema'
+import { workspaceApiKeys, plans, subscriptions, users, workspaceMembers } from '../../server/core/db/schema'
 import { invalidateEntitlements } from '../../server/core/entitlements'
 import { provisionWorkspace } from '../../server/core/registration'
 import { SEED_PLANS } from '../../shared/utils/plans'
@@ -22,7 +22,7 @@ beforeAll(async () => {
   for (const p of SEED_PLANS) await getDb().insert(plans).values({ id: `plan-${p.slug}`, ...p }).onConflictDoUpdate({ target: plans.id, set: { features: p.features } })
 })
 beforeEach(async () => {
-  await truncate('api_keys', 'links', 'short_links', 'jobs', 'rate_limit_buckets', 'trial_claims', 'subscription_events', 'subscriptions', 'workspace_members', 'workspaces', 'users', 'audit_logs')
+  await truncate('workspace_api_keys', 'links', 'short_links', 'jobs', 'rate_limit_buckets', 'trial_claims', 'subscription_events', 'subscriptions', 'workspace_members', 'workspaces', 'users', 'audit_logs')
   const base = testContext()
   const [user] = await getDb().insert(users).values({ name: 'Rina', email: 'rina@x.id' }).returning({ id: users.id })
   const { workspaceId } = await provisionWorkspace(base, user!.id, { name: 'Rina', email: 'rina@x.id' })
@@ -36,7 +36,7 @@ describe('API keys', () => {
     const { key, item } = await createApiKey(ctx, { name: 'Zapier' })
     expect(key).toMatch(/^sz_/)
     expect(item.hint).toBe(`sz_…${key.slice(-4)}`)
-    const [row] = await getDb().select().from(apiKeys)
+    const [row] = await getDb().select().from(workspaceApiKeys)
     expect(row!.keyHash).not.toContain(key)
     expect((await listApiKeys(ctx)).items).toHaveLength(1)
     const apiCtx = await authenticateApiKey(testContext(), `Bearer ${key}`)

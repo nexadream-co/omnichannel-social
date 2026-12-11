@@ -31,6 +31,8 @@ export interface StaffContext extends CoreContext {
   permissions: Set<string>
   isSuperAdmin: boolean
   impersonatorId: string | null
+  /** Set when the request was made with a staff API key instead of a browser session (server/core/api-keys.ts). */
+  apiKeyId?: string | null
 }
 
 /** A defer that tracks promises so jobs, scripts and tests can await them all. */

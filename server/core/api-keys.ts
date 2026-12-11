@@ -1,111 +1,112 @@
-import { and, desc, eq, isNull, sql } from 'drizzle-orm'
+import { createHash, randomBytes } from 'node:crypto'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import type { WorkspaceRoleSlug } from '../../shared/utils/workspace-abilities'
+import { API_KEY_PREFIX, API_KEY_SCOPES } from '../../shared/utils/api-keys'
 import { recordAudit } from './audit'
-import { assertAbility, type CoreContext, type WorkspaceContext } from './context'
-import { randomToken, sha256 } from './crypto'
-import { apiKeys, users, workspaceMembers, workspaces } from './db/schema'
-import { requireEntitlement } from './entitlements'
+import { assertPermission, type CoreContext, type StaffContext } from './context'
+import { staffApiKeys, staffUsers } from './db/schema'
 import { appError } from './errors'
-import { assertRateLimit } from './rate-limit'
+import { consumeRateLimit } from './rate-limit'
 
-/** Every key starts with this, so leaked keys are easy to spot in code and logs. */
-export const API_KEY_PREFIX = 'sz_'
-export const MAX_ACTIVE_KEYS = 10
-/** Requests per key per minute, shared by /api/v1 and /api/mcp. */
-export const API_RATE_LIMIT = { limit: 120, windowMs: 60_000 }
+/** Requests a minute per key: enough for an agent writing articles, low enough to stop a runaway loop. */
+export const API_KEY_RATE_LIMIT_PER_MINUTE = 120
 
-export const apiKeyCreateSchema = z.object({ name: z.string().trim().min(1).max(60) })
-
-function toView(row: typeof apiKeys.$inferSelect & { createdByName?: string | null }) {
-  return {
-    id: row.id,
-    name: row.name,
-    hint: `${API_KEY_PREFIX}…${row.keyHint}`,
-    createdByName: row.createdByName ?? null,
-    lastUsedAt: row.lastUsedAt,
-    createdAt: row.createdAt
-  }
+export function hashApiKey(key: string): string {
+  return createHash('sha256').update(key).digest('hex')
 }
 
-/** GET /api/app/api-keys: the workspace's active keys (never the key itself). Owner only, plan feature apiAccess. */
-export async function listApiKeys(ctx: WorkspaceContext) {
-  assertAbility(ctx, 'api.manage')
-  await requireEntitlement(ctx, 'apiAccess')
-  const rows = await ctx.db.select({ key: apiKeys, createdByName: users.name }).from(apiKeys)
-    .leftJoin(users, eq(users.id, apiKeys.userId))
-    .where(and(eq(apiKeys.workspaceId, ctx.workspaceId), isNull(apiKeys.revokedAt)))
-    .orderBy(desc(apiKeys.createdAt))
-  return { items: rows.map(row => toView({ ...row.key, createdByName: row.createdByName })) }
+export const apiKeyCreateSchema = z.object({
+  name: z.string().trim().min(2, 'Nama minimal 2 karakter.').max(80),
+  scopes: z.array(z.enum(API_KEY_SCOPES)).min(1, 'Pilih minimal satu akses.'),
+  /** Empty = never expires. */
+  expiresInDays: z.number().int().min(1).max(3650).nullable().optional()
+})
+
+const audit = (ctx: StaffContext, action: string, id: string, metadata?: Record<string, unknown>) =>
+  recordAudit(ctx, { audience: 'staff', action, actorId: ctx.staffUserId, actorName: ctx.staffName, impersonatorId: ctx.impersonatorId, targetType: 'api_key', targetId: id, metadata })
+
+function assertBrowserSession(ctx: StaffContext) {
+  if (ctx.apiKeyId) throw appError(403, 'Kunci API hanya bisa dikelola dari halaman admin.', 'FORBIDDEN')
+  if (ctx.impersonatorId) throw appError(403, 'Tindakan ini tidak bisa dilakukan saat menyamar sebagai pengguna.', 'FORBIDDEN')
 }
 
-/** POST /api/app/api-keys: the only response that ever carries the key. */
-export async function createApiKey(ctx: WorkspaceContext, input: z.infer<typeof apiKeyCreateSchema>) {
-  assertAbility(ctx, 'api.manage')
-  await requireEntitlement(ctx, 'apiAccess')
-  if (!ctx.userId) throw appError(403, 'Kunci hanya bisa dibuat oleh anggota.', 'FORBIDDEN')
-  if (ctx.impersonatorId) throw appError(403, 'Kunci tidak bisa dibuat saat menyamar.', 'FORBIDDEN')
-  const [active] = await ctx.db.select({ n: sql<number>`count(*)::int` }).from(apiKeys)
-    .where(and(eq(apiKeys.workspaceId, ctx.workspaceId), isNull(apiKeys.revokedAt)))
-  if ((active?.n ?? 0) >= MAX_ACTIVE_KEYS) {
-    throw appError(422, `Maksimal ${MAX_ACTIVE_KEYS} kunci aktif. Cabut kunci yang tidak dipakai dulu.`, 'API_KEY_LIMIT')
-  }
-  const key = `${API_KEY_PREFIX}${randomToken(24)}`
-  const [row] = await ctx.db.insert(apiKeys).values({
-    workspaceId: ctx.workspaceId,
-    userId: ctx.userId,
+export async function listApiKeys(ctx: StaffContext) {
+  assertPermission(ctx, 'api-keys.read')
+  const items = await ctx.db.select({
+    id: staffApiKeys.id, name: staffApiKeys.name, prefix: staffApiKeys.prefix, scopes: staffApiKeys.scopes,
+    createdByName: staffApiKeys.createdByName, expiresAt: staffApiKeys.expiresAt, lastUsedAt: staffApiKeys.lastUsedAt,
+    lastUsedIp: staffApiKeys.lastUsedIp, revokedAt: staffApiKeys.revokedAt, createdAt: staffApiKeys.createdAt
+  }).from(staffApiKeys).orderBy(sql`${staffApiKeys.revokedAt} is not null`, desc(staffApiKeys.createdAt))
+  return { items }
+}
+
+/** The full key is returned here once and never again: only its hash is stored. */
+export async function createApiKey(ctx: StaffContext, input: z.infer<typeof apiKeyCreateSchema>) {
+  assertPermission(ctx, 'api-keys.write')
+  assertBrowserSession(ctx)
+  const scopes = [...new Set(input.scopes)]
+  // A key never does more than the person who made it.
+  for (const scope of scopes) assertPermission(ctx, scope)
+  const key = `${API_KEY_PREFIX}${randomBytes(30).toString('base64url')}`
+  const [row] = await ctx.db.insert(staffApiKeys).values({
     name: input.name,
-    keyHash: sha256(key),
-    keyHint: key.slice(-4)
-  }).returning()
-  await recordAudit(ctx, { audience: 'creator', action: 'api_key.create', actorId: ctx.userId, workspaceId: ctx.workspaceId, targetType: 'api_key', targetId: row!.id, metadata: { name: input.name } })
-  return { key, item: toView(row!) }
+    prefix: key.slice(0, API_KEY_PREFIX.length + 6),
+    keyHash: hashApiKey(key),
+    scopes,
+    createdByStaffId: ctx.staffUserId,
+    createdByName: ctx.staffName,
+    expiresAt: input.expiresInDays ? new Date(Date.now() + input.expiresInDays * 86_400_000) : null
+  }).returning({ id: staffApiKeys.id, prefix: staffApiKeys.prefix, expiresAt: staffApiKeys.expiresAt })
+  await audit(ctx, 'api_key.create', row!.id, { name: input.name, scopes })
+  return { ...row!, key }
 }
 
-/** DELETE /api/app/api-keys/:id: stops working on the next request. */
-export async function revokeApiKey(ctx: WorkspaceContext, id: string) {
-  assertAbility(ctx, 'api.manage')
-  const [row] = await ctx.db.update(apiKeys).set({ revokedAt: new Date() })
-    .where(and(eq(apiKeys.id, id), eq(apiKeys.workspaceId, ctx.workspaceId), isNull(apiKeys.revokedAt)))
-    .returning({ id: apiKeys.id, name: apiKeys.name })
-  if (!row) throw appError(404, 'Kunci tidak ditemukan.', 'NOT_FOUND')
-  await recordAudit(ctx, { audience: 'creator', action: 'api_key.revoke', actorId: ctx.userId, impersonatorId: ctx.impersonatorId, workspaceId: ctx.workspaceId, targetType: 'api_key', targetId: row.id, metadata: { name: row.name } })
-  return { ok: true }
+export async function revokeApiKey(ctx: StaffContext, id: string) {
+  assertPermission(ctx, 'api-keys.write')
+  assertBrowserSession(ctx)
+  const [row] = await ctx.db.update(staffApiKeys).set({ revokedAt: new Date(), updatedAt: new Date() })
+    .where(and(eq(staffApiKeys.id, id), sql`${staffApiKeys.revokedAt} is null`)).returning({ name: staffApiKeys.name })
+  if (!row) throw appError(404, 'Kunci API tidak ditemukan atau sudah dicabut.', 'NOT_FOUND')
+  await audit(ctx, 'api_key.revoke', id, { name: row.name })
 }
 
-const invalidKey = () => appError(401, 'Kunci API tidak dikenal atau sudah dicabut.', 'INVALID_API_KEY')
+/** Revoked keys can be removed from the list for good. */
+export async function deleteApiKey(ctx: StaffContext, id: string) {
+  assertPermission(ctx, 'api-keys.write')
+  assertBrowserSession(ctx)
+  const [row] = await ctx.db.delete(staffApiKeys).where(and(eq(staffApiKeys.id, id), sql`${staffApiKeys.revokedAt} is not null`)).returning({ name: staffApiKeys.name })
+  if (!row) throw appError(409, 'Cabut kunci ini dulu sebelum menghapusnya.', 'CONFLICT')
+  await audit(ctx, 'api_key.delete', id, { name: row.name })
+}
 
 /**
- * Turns `Authorization: Bearer sz_…` into a WorkspaceContext: the key is live, its member is still active in the
- * workspace (their role today is the key's role), the workspace is usable and its plan still has apiAccess (402).
+ * Bearer key → a staff context whose permissions are exactly the key's scopes. Unknown, revoked and expired keys
+ * fail the same way; so does a key whose creator was deactivated. Each key has its own rate limit.
  */
-export async function authenticateApiKey(base: CoreContext, authorization: string | null | undefined): Promise<WorkspaceContext & { apiKeyId: string }> {
-  const match = /^Bearer\s+(\S+)$/i.exec(authorization?.trim() ?? '')
-  const key = match?.[1]
-  if (!key?.startsWith(API_KEY_PREFIX)) throw invalidKey()
-  const [row] = await base.db.select({ key: apiKeys, role: workspaceMembers.role, memberActive: workspaceMembers.isActive, userActive: users.isActive, workspace: workspaces })
-    .from(apiKeys)
-    .innerJoin(workspaces, eq(workspaces.id, apiKeys.workspaceId))
-    .innerJoin(users, eq(users.id, apiKeys.userId))
-    .leftJoin(workspaceMembers, and(eq(workspaceMembers.workspaceId, apiKeys.workspaceId), eq(workspaceMembers.userId, apiKeys.userId)))
-    .where(eq(apiKeys.keyHash, sha256(key))).limit(1)
-  if (!row || row.key.revokedAt || !row.role || !row.memberActive || !row.userActive) throw invalidKey()
-  if (row.workspace.deletedAt) throw appError(403, 'Akun ini sudah dihapus.', 'WORKSPACE_DELETED')
-  if (row.workspace.status === 'suspended') throw appError(403, 'Akun kamu sedang ditangguhkan.', 'WORKSPACE_SUSPENDED')
-  await assertRateLimit('api', row.key.id, API_RATE_LIMIT.limit, API_RATE_LIMIT.windowMs, base.db)
-  const ctx = {
+export async function authenticateApiKey(base: CoreContext, key: string | null): Promise<StaffContext> {
+  const unauthorized = () => appError(401, 'Kunci API tidak valid, sudah dicabut atau kedaluwarsa.', 'UNAUTHENTICATED')
+  if (!key || !key.startsWith(API_KEY_PREFIX) || key.length > 200) throw unauthorized()
+  const [row] = await base.db.select({ key: staffApiKeys, creatorActive: staffUsers.isActive }).from(staffApiKeys)
+    .leftJoin(staffUsers, eq(staffUsers.id, staffApiKeys.createdByStaffId))
+    .where(eq(staffApiKeys.keyHash, hashApiKey(key))).limit(1)
+  const now = new Date()
+  if (!row || row.key.revokedAt || (row.key.expiresAt && row.key.expiresAt <= now) || row.creatorActive === false) throw unauthorized()
+  const apiKey = row.key
+  const bucket = await consumeRateLimit(`api-key:${apiKey.id}`, API_KEY_RATE_LIMIT_PER_MINUTE, 60_000, base.db, now)
+  if (!bucket.allowed) throw appError(429, 'Terlalu banyak permintaan dengan kunci ini. Coba lagi sebentar lagi.', 'RATE_LIMITED', { retryAfterSeconds: bucket.retryAfterSeconds })
+  // "Terakhir dipakai" needs minute precision at most: one write a minute per key.
+  if (!apiKey.lastUsedAt || now.getTime() - apiKey.lastUsedAt.getTime() > 60_000) {
+    base.defer(base.db.update(staffApiKeys).set({ lastUsedAt: now, lastUsedIp: base.ip ?? null }).where(eq(staffApiKeys.id, apiKey.id)))
+  }
+  const scopes = apiKey.scopes.filter(scope => (API_KEY_SCOPES as readonly string[]).includes(scope))
+  return {
     ...base,
-    log: base.log.child({ workspaceId: row.key.workspaceId, userId: row.key.userId, apiKeyId: row.key.id }),
-    workspaceId: row.key.workspaceId,
-    userId: row.key.userId,
-    role: row.role as WorkspaceRoleSlug,
+    log: base.log.child({ apiKeyId: apiKey.id }),
+    staffUserId: `api-key:${apiKey.id}`,
+    staffName: `Kunci API: ${apiKey.name}`,
+    permissions: new Set(scopes),
+    isSuperAdmin: false,
     impersonatorId: null,
-    apiKeyId: row.key.id
+    apiKeyId: apiKey.id
   }
-  await requireEntitlement(ctx, 'apiAccess')
-  // At most one write per key per minute.
-  if (!row.key.lastUsedAt || Date.now() - row.key.lastUsedAt.getTime() > 60_000) {
-    base.defer(base.db.update(apiKeys).set({ lastUsedAt: new Date() }).where(eq(apiKeys.id, row.key.id)))
-  }
-  return ctx
 }

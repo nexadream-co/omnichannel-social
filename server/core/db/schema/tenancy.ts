@@ -59,10 +59,10 @@ export const trialClaims = pgTable('trial_claims', {
 })
 
 /**
- * Personal keys for /api/v1 and /api/mcp. Only the SHA-256 of the key is stored; the key is shown once. A key acts as
+ * Creator keys for /api/v1 and /api/mcp (staff keys are staff_api_keys). Only the SHA-256 of the key is stored; the key is shown once. A key acts as
  * the member who made it, with that member's current role, so removing or demoting them limits the key the same way.
  */
-export const apiKeys = pgTable('api_keys', {
+export const workspaceApiKeys = pgTable('workspace_api_keys', {
   id: id(),
   workspaceId: text().notNull().references(() => workspaces.id, { onDelete: 'cascade' }),
   userId: text().notNull().references(() => users.id, { onDelete: 'cascade' }),

@@ -25,7 +25,9 @@ export const SCHEDULES: ScheduleDef[] = [
   { name: 'planner.reminders', cron: '0 18 * * *', tz: 'Asia/Jakarta', enabled: true },
   { name: 'news.refresh', cron: '7 * * * *', tz: 'Asia/Jakarta', enabled: true },
   { name: 'links.milestones', cron: '17 * * * *', tz: 'Asia/Jakarta', enabled: true },
-  { name: 'links.health', cron: '41 * * * *', tz: 'Asia/Jakarta', enabled: true }
+  { name: 'links.health', cron: '41 * * * *', tz: 'Asia/Jakarta', enabled: true },
+  // One blog draft a day (the oldest queued one) goes live at 08:00 WIB.
+  { name: 'blog.autopublish', cron: '0 8 * * *', tz: 'Asia/Jakarta', enabled: true }
 ]
 
 /** The latest cron time at or before `now` in the schedule's timezone. */

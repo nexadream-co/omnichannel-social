@@ -35,7 +35,12 @@ export const MENU_TREE: MenuNode[] = [
     { slug: 'email-templates', label: 'Templat email', path: '/admin/email-templates', icon: 'i-lucide-mail', permissionKey: 'email-templates.read' },
     { slug: 'notification-templates', label: 'Templat notifikasi', path: '/admin/notification-templates', icon: 'i-lucide-bell', permissionKey: 'notification-templates.read' },
     { slug: 'hashtags', label: 'Daftar tagar', path: '/admin/hashtags', icon: 'i-lucide-hash', permissionKey: 'hashtags.read' },
-    { slug: 'moments', label: 'Momen belanja', path: '/admin/moments', icon: 'i-lucide-calendar-heart', permissionKey: 'moments.read' }
+    { slug: 'moments', label: 'Momen belanja', path: '/admin/moments', icon: 'i-lucide-calendar-heart', permissionKey: 'moments.read' },
+    { slug: 'blog-group', label: 'Blog', icon: 'i-lucide-newspaper', children: [
+      { slug: 'blog', label: 'Artikel', path: '/admin/blog', icon: 'i-lucide-file-pen-line', permissionKey: 'blog.read' },
+      { slug: 'blog-categories', label: 'Kategori', path: '/admin/blog/categories', icon: 'i-lucide-folder', permissionKey: 'blog.read' },
+      { slug: 'blog-tags', label: 'Tag', path: '/admin/blog/tags', icon: 'i-lucide-tags', permissionKey: 'blog.read' }
+    ] }
   ] },
   { slug: 'access', label: 'Akses', children: [
     { slug: 'users-group', label: 'Pengguna', icon: 'i-lucide-users', children: [
@@ -52,7 +57,8 @@ export const MENU_TREE: MenuNode[] = [
     { slug: 'audit-logs', label: 'Log aktivitas', path: '/admin/audit-logs', icon: 'i-lucide-scroll-text', permissionKey: 'settings.read' },
     { slug: 'jobs', label: 'Antrean pekerjaan', path: '/admin/system/jobs', icon: 'i-lucide-list-checks', permissionKey: 'settings.read' },
     { slug: 'cron', label: 'Cron job', path: '/admin/system/cron', icon: 'i-lucide-alarm-clock', permissionKey: 'settings.read' },
-    { slug: 'logs', label: 'Log error', path: '/admin/system/logs', icon: 'i-lucide-bug', permissionKey: 'logs.read' }
+    { slug: 'logs', label: 'Log error', path: '/admin/system/logs', icon: 'i-lucide-bug', permissionKey: 'logs.read' },
+    { slug: 'api-keys', label: 'Kunci API', path: '/admin/api-keys', icon: 'i-lucide-key-square', permissionKey: 'api-keys.read' }
   ] }
 ]
 

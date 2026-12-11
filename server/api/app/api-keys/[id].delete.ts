@@ -1,4 +1,4 @@
-import { revokeApiKey } from '../../../core/api-keys'
+import { revokeApiKey } from '../../../core/api/keys'
 
 export default defineEventHandler(async (event) => {
   const ctx = await requireWorkspaceContext(event)

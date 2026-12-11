@@ -45,7 +45,9 @@ export const QUEUES = {
   // Beranda "Lagi rame": two feed reads an hour; a missed hour is simply skipped (the next one catches up).
   'news.refresh': queue('news.refresh', { maxAttempts: 1, leaseSeconds: 120, expectedMs: 20_000, concurrency: 1 }),
   // Best effort: a failed lookup leaves the tag without numbers, so one attempt is enough.
-  'hashtags.signals': queue('hashtags.signals', { maxAttempts: 1, expectedMs: 15_000, concurrency: 3 })
+  'hashtags.signals': queue('hashtags.signals', { maxAttempts: 1, expectedMs: 15_000, concurrency: 3 }),
+  // Publishes at most one draft per slot; a retry re-checks the slot first, so it never publishes a second one.
+  'blog.autopublish': queue('blog.autopublish', { maxAttempts: 3, concurrency: 1 })
 } as const satisfies Record<string, QueueDef>
 
 export type QueueName = keyof typeof QUEUES

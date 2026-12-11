@@ -92,3 +92,24 @@ export const staffInvitations = pgTable('staff_invitations', {
   acceptedAt: tstz(),
   createdAt: createdAt(), updatedAt: updatedAt()
 }, t => [index().on(t.email), index().on(t.roleId)])
+
+/**
+ * Staff API keys (/admin/api-keys): let an agent or script act in the back office without a browser session.
+ * Separate from creators entirely. The key itself is shown once; only its SHA-256 hash is stored.
+ * `scopes` are staff permission keys (e.g. blog.write): a key can do exactly what those permissions allow.
+ */
+export const staffApiKeys = pgTable('staff_api_keys', {
+  id: id(),
+  name: text().notNull(),
+  /** The first characters of the key, shown in lists so staff can tell keys apart. */
+  prefix: text().notNull(),
+  keyHash: text().notNull().unique(),
+  scopes: text().array().notNull(),
+  createdByStaffId: text().references(() => staffUsers.id, { onDelete: 'set null' }),
+  createdByName: text(),
+  expiresAt: tstz(),
+  lastUsedAt: tstz(),
+  lastUsedIp: text(),
+  revokedAt: tstz(),
+  createdAt: createdAt(), updatedAt: updatedAt()
+}, t => [index().on(t.createdAt)])
